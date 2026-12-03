@@ -1,0 +1,48 @@
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import PublicarScreen from '../../screens/PublicarScreen';
+import { useAuth } from '../../contexts/AuthContext';
+import { addService, getCategories } from '../../services/database';
+
+export default function PublicarRoute() {
+  const db = useSQLiteContext();
+  const { user } = useAuth();
+  const [categories, setCategories] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      getCategories(db)
+        .then(setCategories)
+        .catch((error) => setMessage({ type: 'error', text: error.message }));
+    }, [db]),
+  );
+
+  async function publish(service) {
+    setMessage(null);
+    if (!user) {
+      setMessage({ type: 'error', text: 'Inicia sesión desde Perfil para publicar.' });
+      return;
+    }
+    setBusy(true);
+    try {
+      await addService(db, user.id, service);
+      setMessage({ type: 'success', text: 'Servicio publicado correctamente.' });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <PublicarScreen
+      categories={categories}
+      onSubmit={publish}
+      busy={busy}
+      message={message}
+    />
+  );
+}

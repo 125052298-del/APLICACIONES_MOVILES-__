@@ -1,37 +1,99 @@
 import React from 'react';
-import { Page, T, Card, Btn, Row, Chips, Heading, C } from '../components/UI';
-export default function IntercambiosScreen() {
+import { Page, T, Card, Btn, Row, C } from '../components/UI';
+
+export default function IntercambiosScreen({
+  requests = [],
+  onNavigate,
+  onChangeStatus,
+  busy,
+  message,
+}) {
   return (
-    <Page tab="Intercambios">
-      <Heading right="♧">Mis Intercambios</Heading>
-      <Chips items={['Pendientes', 'En Proceso', 'Completados']} />
-      <Card style={{ borderLeftWidth: 4, borderLeftColor: '#f3ad19' }}>
-        <Row>
-          <T bold>Francés básico A1</T>
-          <T color="#e6a000">2 CRÉD.</T>
-        </Row>
-        <T color={C.muted}>Sofía L. · Jue 14 · 17:30</T>
-        <Row>
-          <Btn style={{ flex: 1 }}>Aceptar Solicitud</Btn>
-          <Btn outline color="#9aa3ae" style={{ flex: 1, marginLeft: 8 }}>
-            Rechazar
+    <Page>
+      <T bold size={23}>
+        Mis intercambios
+      </T>
+      <T color={C.muted} style={{ marginTop: 4, marginBottom: 12 }}>
+        Revisa tus solicitudes y el estado de cada sesión.
+      </T>
+      {message ? (
+        <Card>
+          <T color={message.type === 'error' ? '#b42318' : C.green}>{message.text}</T>
+        </Card>
+      ) : null}
+      {!requests.length ? (
+        <Card>
+          <T color={C.muted}>
+            Todavía no tienes intercambios. Explora el catálogo para encontrar algo que aprender.
+          </T>
+          <Btn outline color={C.blue} onPress={() => onNavigate('Catálogo')}>
+            Explorar catálogo
           </Btn>
-        </Row>
-      </Card>
-      <Card style={{ borderLeftWidth: 4, borderLeftColor: C.green }}>
-        <Row>
-          <T bold>Guitarra para principiantes</T>
-          <T color={C.green}>3 CRÉD.</T>
-        </Row>
-        <T color={C.muted}>Pablo R. · En curso · Sesión 2/3</T>
-        <T color={C.green}>━━━━━━━━━━━━━━━━</T>
-        <Btn>Confirmar Finalización</Btn>
-      </Card>
-      <Card>
-        <T bold>Python desde cero</T>
-        <T color={C.muted}>Ana R. · Finalizada el 8 mar</T>
-        <Btn outline>Calificar Servicio</Btn>
-      </Card>
+        </Card>
+      ) : (
+        requests.map((request) => (
+          <Card
+            key={request.id}
+            style={{
+              borderLeftWidth: 4,
+              borderLeftColor:
+                request.status === 'Completada'
+                  ? C.green
+                  : request.status === 'Rechazada'
+                    ? '#b42318'
+                    : '#e6a000',
+            }}
+          >
+            <Row>
+              <T bold size={16} style={{ flex: 1 }}>
+                {request.serviceTitle}
+              </T>
+              <T bold color={C.blue}>
+                {request.hours} h
+              </T>
+            </Row>
+            <T color={C.muted} size={13} style={{ marginTop: 4 }}>
+              {request.isReceiver ? 'Solicitante' : 'Tutor/a'}: {request.counterpart}
+            </T>
+            <T color={C.muted} size={13} style={{ marginTop: 4 }}>
+              Estado: {request.status}
+            </T>
+            {request.sessionDate ? (
+              <T color={C.muted} size={12}>
+                Sesión: {new Date(request.sessionDate).toLocaleString()}
+              </T>
+            ) : null}
+            {request.status === 'Pendiente' && request.isReceiver ? (
+              <Row style={{ marginTop: 8 }}>
+                <Btn
+                  style={{ flex: 1 }}
+                  onPress={() => onChangeStatus(request.id, 'En Proceso')}
+                  disabled={busy}
+                >
+                  Aceptar
+                </Btn>
+                <Btn
+                  outline
+                  color="#b42318"
+                  style={{ flex: 1, marginLeft: 8 }}
+                  onPress={() => onChangeStatus(request.id, 'Rechazada')}
+                  disabled={busy}
+                >
+                  Rechazar
+                </Btn>
+              </Row>
+            ) : null}
+            {request.status === 'En Proceso' && request.isReceiver ? (
+              <Btn
+                onPress={() => onChangeStatus(request.id, 'Completada')}
+                disabled={busy}
+              >
+                Confirmar sesión impartida
+              </Btn>
+            ) : null}
+          </Card>
+        ))
+      )}
     </Page>
   );
 }

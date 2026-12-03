@@ -17,11 +17,11 @@ export const C = {
   purple: '#625cf0',
 };
 
-export function Page({ children, admin = false, tab }) {
+export function Page({ children, admin = false, tab, onNavigate }) {
   return (
     <View style={s.page}>
       <ScrollView contentContainerStyle={s.content}>{children}</ScrollView>
-      {tab && <Nav admin={admin} selected={tab} />}
+      {tab && <Nav admin={admin} selected={tab} onNavigate={onNavigate} />}
     </View>
   );
 }
@@ -38,11 +38,19 @@ export function Card({ children, style }) {
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-export function Btn({ children, outline = false, color = C.green, style, onPress }) {
+export function Btn({
+  children,
+  outline = false,
+  color = C.green,
+  style,
+  onPress,
+  disabled = false,
+}) {
   return (
     <TouchableOpacity
-      activeOpacity={1}
+      activeOpacity={0.75}
       onPress={onPress}
+      disabled={disabled}
       style={[
         s.btn,
         {
@@ -50,6 +58,7 @@ export function Btn({ children, outline = false, color = C.green, style, onPress
           borderColor: color,
           borderWidth: outline ? 1.5 : 0,
         },
+        disabled && { opacity: 0.55 },
         style,
       ]}
     >
@@ -73,12 +82,17 @@ export function Row({ children, style }) {
   );
 }
 
-export function Search({ placeholder = 'Buscar cursos, tutores...' }) {
+export function Search({
+  placeholder = 'Buscar cursos, tutores...',
+  value,
+  onChangeText,
+}) {
   return (
     <View style={s.search}>
       <Ionicons name="search" size={19} color="#455468" />
       <TextInput
-        editable={false}
+        value={value}
+        onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor="#9aa4b0"
         style={{ flex: 1, marginLeft: 10, fontSize: 14 }}
@@ -87,12 +101,14 @@ export function Search({ placeholder = 'Buscar cursos, tutores...' }) {
   );
 }
 
-export function Chips({ items, selected = 0, color = C.green }) {
+export function Chips({ items, selected = 0, color = C.green, onSelect }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 12 }}>
       {items.map((item, index) => (
-        <View
+        <TouchableOpacity
           key={index}
+          activeOpacity={0.75}
+          onPress={() => onSelect && onSelect(index)}
           style={[
             s.chip,
             { backgroundColor: index === selected ? color : 'white' },
@@ -101,13 +117,13 @@ export function Chips({ items, selected = 0, color = C.green }) {
           <T size={12} bold color={index === selected ? 'white' : '#627083'}>
             {item}
           </T>
-        </View>
+        </TouchableOpacity>
       ))}
     </View>
   );
 }
 
-export function Nav({ selected, admin = false }) {
+export function Nav({ selected, admin = false, onNavigate }) {
   const tabs = admin
     ? [
         ['Panel', 'grid-outline'],
@@ -126,7 +142,12 @@ export function Nav({ selected, admin = false }) {
   return (
     <View style={s.nav}>
       {tabs.map(([label, icon]) => (
-        <View key={label} style={{ alignItems: 'center', flex: 1 }}>
+        <TouchableOpacity
+          key={label}
+          accessibilityRole="button"
+          onPress={() => onNavigate && onNavigate(label)}
+          style={{ alignItems: 'center', flex: 1 }}
+        >
           <Ionicons
             name={icon}
             size={22}
@@ -139,7 +160,7 @@ export function Nav({ selected, admin = false }) {
           >
             {label}
           </T>
-        </View>
+        </TouchableOpacity>
       ))}
     </View>
   );
@@ -155,30 +176,44 @@ export function Photo({ uri, height = 140 }) {
   );
 }
 
-export function Service({ item }) {
+export function Service({ item, onPress, disabled = false }) {
   return (
     <Card style={{ padding: 10, marginBottom: 12 }}>
-      <Photo uri={item.image} height={130} />
+      {item.image && <Photo uri={item.image} height={130} />}
       <T size={11} color={C.green} bold style={{ marginTop: 9 }}>
         {item.category}
       </T>
       <Row>
-        <T bold size={16}>
+        <T bold size={16} style={{ flex: 1 }}>
           {item.title}
         </T>
-        <T size={12}>☆ {item.rating}</T>
+        {item.rating && <T size={12}>☆ {item.rating}</T>}
       </Row>
       <T size={12} color={C.muted}>
         {item.tutor}
       </T>
       <Row style={{ marginTop: 8 }}>
         <T size={12} color={C.green}>
-          1 h = 1 crédito · {item.credits} créditos
+          {item.hours} h · {item.modality}
         </T>
-        <T bold size={12} color={C.blue}>
-          Ver Detalle
-        </T>
+        {onPress && (
+          <TouchableOpacity
+            onPress={onPress}
+            accessibilityRole="button"
+            disabled={disabled}
+            style={disabled ? { opacity: 0.5 } : undefined}
+          >
+            <T bold size={12} color={C.blue}>
+              Solicitar
+            </T>
+          </TouchableOpacity>
+        )}
       </Row>
+      {item.description ? (
+        <T size={13} color={C.muted} style={{ marginTop: 8 }}>
+          {item.description}
+        </T>
+      ) : null}
     </Card>
   );
 }
@@ -220,7 +255,6 @@ export function Input({ multiline = false, style, ...props }) {
   return (
     <TextInput
       {...props}
-      editable={false}
       multiline={multiline}
       placeholderTextColor="#9aa4b0"
       style={[

@@ -1,57 +1,104 @@
-import React from 'react';
-import { Page, T, Field, Card, Btn, Row, Heading, C } from '../components/UI';
-export default function PublicarScreen() {
-  return (
-    <Page tab="Publicar">
-      <Heading back>Publicar Nuevo Servicio</Heading>
-      <Row>
-        <T color={C.green} bold>
-          ① Datos
-        </T>
-        <T color={C.muted}>② Horario</T>
-        <T color={C.muted}>③ Publicar</T>
-      </Row>
-      <Field label="Título del Servicio" value="Clases de Python desde cero" />
-      <Field
-        label="Categoría"
-        value="Tecnología                                     ⌄"
-      />
-      <Field
-        label="Descripción y Temario"
-        value="Aprende variables, funciones y tu primer proyecto web en 4 sesiones prácticas..."
-        multiline
-      />
-      <Card>
-        <T bold>Duración en Horas</T>
-        <T size={25} bold style={{ textAlign: 'right' }}>
-          − 4 +
-        </T>
-        <T color={C.green} bold>
-          Ganas automáticamente: 4 créditos
-        </T>
-      </Card>
-      <T bold>Modalidad</T>
-      <Row>
-        <ViewHalf text="▣ En Línea" />
-        <ViewHalf text="◉ Presencial" />
-      </Row>
-      <Btn>Publicar Oferta en Catálogo</Btn>
-    </Page>
+import React, { useState } from 'react';
+import { Page, T, Card, Btn, Chips, Input, C } from '../components/UI';
+
+export default function PublicarScreen({
+  categories = [],
+  onSubmit,
+  busy,
+  message,
+}) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [hours, setHours] = useState('1');
+  const [modality, setModality] = useState('En Línea');
+  const [location, setLocation] = useState('');
+
+  const selectedCategory = Math.max(
+    0,
+    categories.findIndex((category) => String(category.id) === categoryId),
   );
-}
-function ViewHalf({ text }) {
+
+  function submit() {
+    if (!categoryId && categories.length) setCategoryId(String(categories[0].id));
+    onSubmit({
+      title,
+      description,
+      categoryId: Number(categoryId || categories[0]?.id),
+      hours: Number(hours),
+      modality,
+      location,
+    });
+  }
+
   return (
-    <Card
-      style={{
-        flex: 1,
-        marginHorizontal: 3,
-        alignItems: 'center',
-        borderColor: C.green,
-      }}
-    >
-      <T color={C.green} bold size={13}>
-        {text}
+    <Page>
+      <T bold size={23}>
+        Comparte tu talento
       </T>
-    </Card>
+      <T color={C.muted} style={{ marginTop: 4, marginBottom: 14 }}>
+        Publica una actividad para que otras personas puedan aprender contigo.
+      </T>
+      <Card>
+        <T bold>Título del servicio</T>
+        <Input
+          placeholder="Ej. Conversación en inglés"
+          value={title}
+          onChangeText={setTitle}
+          maxLength={100}
+        />
+        <T bold>Categoría</T>
+        {categories.length ? (
+          <Chips
+            items={categories.map((category) => category.name)}
+            selected={selectedCategory}
+            onSelect={(index) => setCategoryId(String(categories[index].id))}
+          />
+        ) : (
+          <T color={C.muted} size={13} style={{ marginVertical: 8 }}>
+            No hay categorías disponibles en la base local. Reinicia la aplicación e inténtalo de nuevo.
+          </T>
+        )}
+        <T bold>Descripción</T>
+        <Input
+          placeholder="Cuéntales qué aprenderán y qué necesitan traer."
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          maxLength={2000}
+        />
+        <T bold>Duración (horas y créditos)</T>
+        <Input
+          placeholder="1"
+          value={hours}
+          onChangeText={(value) => setHours(value.replace(/[^0-9]/g, ''))}
+          keyboardType="number-pad"
+        />
+        <T bold>Modalidad</T>
+        <Chips
+          items={['En Línea', 'Presencial']}
+          selected={modality === 'En Línea' ? 0 : 1}
+          onSelect={(index) => setModality(index === 0 ? 'En Línea' : 'Presencial')}
+        />
+        <T bold>Enlace o ubicación (opcional)</T>
+        <Input
+          placeholder="Ej. Biblioteca central o enlace de videollamada"
+          value={location}
+          onChangeText={setLocation}
+          maxLength={150}
+        />
+        {message ? (
+          <T color={message.type === 'error' ? '#b42318' : C.green} size={13}>
+            {message.text}
+          </T>
+        ) : null}
+        <Btn
+          onPress={submit}
+          disabled={busy || categories.length === 0 || !title.trim() || !description.trim()}
+        >
+          {busy ? 'Publicando...' : 'Publicar servicio'}
+        </Btn>
+      </Card>
+    </Page>
   );
 }

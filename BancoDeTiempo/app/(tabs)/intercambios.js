@@ -1,0 +1,55 @@
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import IntercambiosScreen from '../../screens/IntercambiosScreen';
+import { useAuth } from '../../contexts/AuthContext';
+import { getRequests, updateRequest } from '../../services/database';
+
+export default function IntercambiosRoute() {
+  const db = useSQLiteContext();
+  const router = useRouter();
+  const { user, refreshUser } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  const loadRequests = useCallback(async () => {
+    setRequests(user ? await getRequests(db, user.id) : []);
+  }, [db, user]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadRequests().catch((error) => setMessage({ type: 'error', text: error.message }));
+    }, [loadRequests]),
+  );
+
+  async function changeStatus(requestId, status) {
+    if (!user) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      await updateRequest(db, user.id, requestId, status);
+      await refreshUser();
+      await loadRequests();
+      setMessage({ type: 'success', text: 'El intercambio se actualizó correctamente.' });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function navigate(label) {
+    if (label === 'Catálogo') router.push('/(tabs)/catalogo');
+  }
+
+  return (
+    <IntercambiosScreen
+      requests={requests}
+      onNavigate={navigate}
+      onChangeStatus={changeStatus}
+      busy={busy}
+      message={message}
+    />
+  );
+}

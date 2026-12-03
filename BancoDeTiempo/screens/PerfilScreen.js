@@ -1,56 +1,86 @@
 import React from 'react';
-import { Page, T, Card, Btn, Row, Stat, C } from '../components/UI';
-export default function PerfilScreen() {
+import { Page, T, Card, Btn, Row, C } from '../components/UI';
+
+export default function PerfilScreen({
+  user,
+  onNavigate,
+  onLogin,
+  onLogout,
+}) {
   return (
-    <Page tab="Perfil">
-      <Card style={{ backgroundColor: C.blue, padding: 22 }}>
-        <T color="white" size={21} bold>
-          Mi Perfil ⚙
-        </T>
-        <T color="white" size={21} bold style={{ marginTop: 16 }}>
-          ◉ Carlos Mendoza
-        </T>
-        <T color="white"> carlos.m@universidad.edu</T>
-        <T color="white" size={12}>
-          {' '}
-          USUARIO
-        </T>
-      </Card>
-      <Card style={{ backgroundColor: C.green, flexDirection: 'row' }}>
-        <Stat value="12" label="Totales" />
-        <Stat value="5" label="Disponibles" />
-        <Stat value="1" label="En reserva" />
-      </Card>
-      <Row>
-        <T bold size={19}>
-          Mis Habilidades
-        </T>
-        <T color={C.green}>3 verificadas</T>
-      </Row>
-      {[
-        ['Programación Python', 'Avanzado'],
-        ['Inglés Conversacional', 'Intermedio'],
-        ['Diseño en Figma', 'Principiante'],
-      ].map(([a, b]) => (
-        <Card key={a}>
-          <Row>
-            <T bold>◇ {a}</T>
-            <T>›</T>
-          </Row>
-          <T color={C.muted}> {b}</T>
+    <Page>
+      <T bold size={23}>
+        Mi perfil
+      </T>
+      {user ? (
+        <>
+          <Card style={{ backgroundColor: C.blue, marginTop: 12 }}>
+            <T size={21} bold color="white">
+              {user.name}
+            </T>
+            <T color="white" style={{ marginTop: 4 }}>
+              {user.email}
+            </T>
+            <T color="white" size={12} style={{ marginTop: 6 }}>
+              {user.role}
+            </T>
+          </Card>
+          <Card style={{ backgroundColor: C.green }}>
+            <Row>
+              <ProfileStat value={user.available} label="Disponibles" />
+              <ProfileStat value={user.reserved} label="En reserva" />
+              <ProfileStat value={user.totalEarned} label="Ganados" />
+            </Row>
+          </Card>
+          <Card>
+            <T bold>Regla del banco</T>
+            <T color={C.muted} style={{ marginTop: 4 }}>
+              Cada hora de servicio equivale a un crédito. Al solicitar una sesión, los créditos se reservan hasta que se complete.
+            </T>
+          </Card>
+          <Btn outline color={C.blue} onPress={() => onNavigate('Publicar')}>
+            Publicar un servicio
+          </Btn>
+          <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
+            Explorar cursos
+          </Btn>
+          <Btn outline color="#d94b67" onPress={() => onNavigate('Favoritos')}>
+            Mis cursos favoritos
+          </Btn>
+          {user.role === 'ADMIN' ? (
+            <Btn color={C.blue} onPress={() => onNavigate('Admin')}>
+              Panel administrativo
+            </Btn>
+          ) : null}
+          <Btn outline color="#b42318" onPress={onLogout}>
+            Cerrar sesión
+          </Btn>
+        </>
+      ) : (
+        <Card style={{ marginTop: 12 }}>
+          <T bold size={17}>
+            Inicia sesión para participar
+          </T>
+          <T color={C.muted} style={{ marginTop: 6, marginBottom: 8 }}>
+            Crea ofertas, solicita intercambios y consulta tu monedero.
+          </T>
+          <Btn color={C.blue} onPress={onLogin}>
+            Iniciar sesión o registrarme
+          </Btn>
         </Card>
-      ))}
-      <Card>
-        <T bold>Reputación</T>
-        <T color="#e5a100">
-          ☆☆☆☆☆ <T bold>4.8 · 23 reseñas</T>
-        </T>
-      </Card>
-      <ViewSpacer />
-      <Btn>+ Agregar Habilidad</Btn>
+      )}
     </Page>
   );
 }
-function ViewSpacer() {
-  return null;
+
+function ProfileStat({ value, label }) {
+  return (
+    <T size={12} color="white" style={{ flex: 1, textAlign: 'center' }}>
+      <T size={21} bold color="white">
+        {value}
+      </T>
+      {'\n'}
+      {label}
+    </T>
+  );
 }

@@ -1,0 +1,94 @@
+import React, { useCallback, useState } from 'react';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import AdminScreen from '../screens/AdminScreen';
+import { useAuth } from '../contexts/AuthContext';
+import { Page, T, Card } from '../components/UI';
+import {
+  addCategory,
+  addCourse,
+  getCategories,
+  getCourses,
+} from '../services/database';
+
+export default function AdminRoute() {
+  const db = useSQLiteContext();
+  const router = useRouter();
+  const { user, ready } = useAuth();
+  const [categories, setCategories] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  const loadContent = useCallback(async () => {
+    if (!user || user.role !== 'ADMIN') return;
+    const [availableCategories, availableCourses] = await Promise.all([
+      getCategories(db),
+      getCourses(db, user.id),
+    ]);
+    setCategories(availableCategories);
+    setCourses(availableCourses);
+  }, [db, user]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadContent().catch((error) =>
+        setMessage({ type: 'error', text: `No se pudo cargar el panel: ${error.message}` }),
+      );
+    }, [loadContent]),
+  );
+
+  async function createCategory(name) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await addCategory(db, user.id, name);
+      await loadContent();
+      setMessage({ type: 'success', text: 'Categoría agregada.' });
+      return true;
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createCourse(course) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await addCourse(db, user.id, course);
+      await loadContent();
+      setMessage({ type: 'success', text: 'Curso publicado correctamente.' });
+      return true;
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!ready) {
+    return (
+      <Page>
+        <Card><T>Validando sesión...</T></Card>
+      </Page>
+    );
+  }
+  if (!user) return <Redirect href="/login" />;
+  if (user.role !== 'ADMIN') return <Redirect href="/(tabs)" />;
+
+  return (
+    <AdminScreen
+      categories={categories}
+      courses={courses}
+      busy={busy}
+      message={message}
+      onBack={() => router.push('/(tabs)/perfil')}
+      onAddCategory={createCategory}
+      onAddCourse={createCourse}
+    />
+  );
+}

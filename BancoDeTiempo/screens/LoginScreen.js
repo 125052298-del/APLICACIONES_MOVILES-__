@@ -1,68 +1,167 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
-import { Page, T, Card, Btn, Row, Field, C } from '../components/UI';
-export default function LoginScreen() {
+import { Ionicons } from '@expo/vector-icons';
+import { Page, T, Card, Btn, Chips, Input, C } from '../components/UI';
+
+export default function LoginScreen({
+  onSubmit,
+  onGuest,
+  canRegisterAdmin,
+  busy,
+  error,
+}) {
+  const [registering, setRegistering] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
+
+  function submit() {
+    onSubmit({
+      mode: registering ? 'register' : 'login',
+      name,
+      email,
+      password,
+      passwordConfirmation,
+      isAdmin: registering && creatingAdmin,
+    });
+  }
+
   return (
     <Page>
-      <Card style={{ backgroundColor: C.blue, padding: 24, marginTop: 12 }}>
-        <T color="white" bold>
-          ◷ Banco de Tiempo
-        </T>
-        <T color="white" size={11}>
-          y Talento Universitario
-        </T>
-        <T color="white" size={26} bold style={{ marginTop: 18 }}>
+      <Card style={{ backgroundColor: C.blue, padding: 24, marginTop: 16 }}>
+        <View
+          accessible
+          accessibilityLabel="Logo de Banco de Tiempo"
+          style={{ flexDirection: 'row', alignItems: 'center' }}
+        >
+          <View
+            style={{
+              width: 58,
+              height: 58,
+              borderRadius: 18,
+              backgroundColor: 'white',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="time-outline" size={37} color={C.blue} />
+            <View
+              style={{
+                position: 'absolute',
+                right: -5,
+                bottom: -4,
+                width: 24,
+                height: 24,
+                borderRadius: 12,
+                backgroundColor: C.green,
+                borderWidth: 2,
+                borderColor: C.blue,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="swap-horizontal" size={14} color="white" />
+            </View>
+          </View>
+          <View style={{ marginLeft: 14, flex: 1 }}>
+            <T color="white" bold size={20}>Banco de Tiempo</T>
+            <T color="#dce8ff" size={13}>y Talento Universitario</T>
+          </View>
+        </View>
+        <T color="white" size={25} bold style={{ marginTop: 20 }}>
           Tu tiempo vale. Tu talento enseña.
         </T>
-        <T color="white">Intercambia horas de conocimiento. 1 h = 1 crédito.</T>
+        <T color="white" style={{ marginTop: 8 }}>
+          Comparte lo que sabes y aprende de tu comunidad. 1 hora = 1 crédito.
+        </T>
       </Card>
-      <Row style={{ marginBottom: 12 }}>
-        <T bold color={C.blue}>
-          Iniciar Sesión
-        </T>
-        <T>Crear Cuenta</T>
-      </Row>
       <Card>
-        <Field label="Correo institucional" value="usuario@universidad.edu" />
-        <Field label="Contraseña" value="••••••••" />
-        <T color={C.blue} style={{ textAlign: 'right' }}>
-          ¿Olvidaste tu contraseña?
+        <T size={21} bold style={{ marginBottom: 8 }}>
+          {registering ? 'Crear cuenta' : 'Iniciar sesión'}
         </T>
-        <Btn color={C.blue}>Iniciar Sesión</Btn>
-        <T
-          color={C.muted}
-          size={12}
-          style={{ textAlign: 'center', marginVertical: 12 }}
+        {registering && (
+          <Input
+            placeholder="Nombre completo"
+            value={name}
+            onChangeText={setName}
+            autoCapitalize="words"
+            accessibilityLabel="Nombre completo"
+          />
+        )}
+        {registering && canRegisterAdmin ? (
+          <>
+            <T bold style={{ marginBottom: 4 }}>Tipo de cuenta</T>
+            <Chips
+              items={['Usuario', 'Administrador']}
+              selected={creatingAdmin ? 1 : 0}
+              color={C.blue}
+              onSelect={(index) => setCreatingAdmin(index === 1)}
+            />
+            {creatingAdmin ? (
+              <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
+                Solo se puede crear un administrador inicial en esta base local.
+              </T>
+            ) : null}
+          </>
+        ) : null}
+        <Input
+          placeholder="Correo electrónico"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          accessibilityLabel="Correo electrónico"
+        />
+        <Input
+          placeholder="Contraseña (mínimo 8 caracteres)"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          accessibilityLabel="Contraseña"
+        />
+        {registering && creatingAdmin ? (
+          <Input
+            placeholder="Confirmar contraseña"
+            value={passwordConfirmation}
+            onChangeText={setPasswordConfirmation}
+            secureTextEntry
+            accessibilityLabel="Confirmar contraseña"
+          />
+        ) : null}
+        {error ? (
+          <T color="#b42318" size={13} style={{ marginBottom: 8 }}>
+            {error}
+          </T>
+        ) : null}
+        <Btn color={C.blue} onPress={submit} disabled={busy}>
+          {busy
+            ? 'Procesando...'
+            : registering
+              ? creatingAdmin
+                ? 'Crear administrador'
+                : 'Crear cuenta'
+              : 'Iniciar sesión'}
+        </Btn>
+        <Btn
+          outline
+          color={C.blue}
+          onPress={() => {
+            setRegistering((current) => !current);
+            setCreatingAdmin(false);
+            setPasswordConfirmation('');
+          }}
+          disabled={busy}
         >
-          O CONTINÚA CON
-        </T>
-        <Row>
-          <View style={{ flex: 1 }}>
-            <Btn outline color={C.blue}>
-              Portal U
-            </Btn>
-          </View>
-          <View style={{ flex: 1, marginLeft: 8 }}>
-            <Btn outline color={C.blue}>
-              Biometría
-            </Btn>
-          </View>
-        </Row>
-        <T color={C.blue} bold style={{ textAlign: 'center', marginTop: 12 }}>
-          Explorar como Invitado
-        </T>
-      </Card>
-      <Card>
-        <T bold>Crear cuenta: qué te pediremos</T>
-        <T color={C.muted}>✓ Nombre completo</T>
-        <T color={C.muted}>✓ Correo institucional</T>
-        <T color={C.muted}>✓ Contraseña + Confirmación</T>
-        <Btn outline color={C.blue}>
-          Registrar Cuenta
+          {registering ? 'Ya tengo una cuenta' : 'Crear una cuenta nueva'}
         </Btn>
       </Card>
-      <T size={11} color={C.muted} style={{ textAlign: 'center' }}>
-        Al continuar aceptas los Términos y la Política de Privacidad
+      <Btn outline color={C.green} onPress={onGuest} disabled={busy}>
+        Explorar servicios como invitado
+      </Btn>
+      <T size={12} color={C.muted} style={{ textAlign: 'center', marginBottom: 24 }}>
+        Al crear una cuenta recibirás 5 créditos iniciales.
       </T>
     </Page>
   );
