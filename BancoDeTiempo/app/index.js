@@ -2,6 +2,7 @@ import React from 'react';
 import { Redirect } from 'expo-router';
 import { Page, T, Card, C } from '../components/UI';
 import { useAuth } from '../contexts/AuthContext';
+import { getRoleHomeRoute } from '../utils/roles';
 
 export default function IndexRoute() {
   const { user, ready, error } = useAuth();
@@ -27,5 +28,5 @@ export default function IndexRoute() {
     );
   }
 
-  return <Redirect href={user ? '/(tabs)' : '/login'} />;
+  return <Redirect href={getRoleHomeRoute(user)} />;
 }

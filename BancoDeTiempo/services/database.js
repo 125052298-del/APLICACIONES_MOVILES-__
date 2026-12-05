@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
+import { ADMIN_ROLE, USER_ROLE } from '../utils/roles';
 
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 
 export async function initializeDatabase(db) {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -92,6 +93,11 @@ export async function initializeDatabase(db) {
     const courseColumns = await db.getAllAsync('PRAGMA table_info(courses)');
     if (!courseColumns.some((column) => column.name === 'image_url')) {
       await db.execAsync('ALTER TABLE courses ADD COLUMN image_url TEXT');
+    }
+    if (!courseColumns.some((column) => column.name === 'created_by')) {
+      await db.execAsync(
+        'ALTER TABLE courses ADD COLUMN created_by INTEGER REFERENCES users(id) ON DELETE SET NULL',
+      );
     }
 
     const categories = [
@@ -356,7 +362,8 @@ export async function registerUser(db, { name, email, password }) {
 
 export async function getAdminCount(db) {
   const row = await db.getFirstAsync(
-    "SELECT COUNT(*) AS count FROM users WHERE role = 'ADMIN'",
+    'SELECT COUNT(*) AS count FROM users WHERE role = ?',
+    ADMIN_ROLE,
   );
   return row.count;
 }
@@ -406,6 +413,9 @@ export async function createFirstAdmin(db, { name, email, password }) {
 }
 
 export async function loginUser(db, { email, password, expectedRole }) {
+  if (expectedRole !== ADMIN_ROLE && expectedRole !== USER_ROLE) {
+    throw new Error('Selecciona el tipo de cuenta para iniciar sesión.');
+  }
   const row = await db.getFirstAsync(
     'SELECT * FROM users WHERE email = ? COLLATE NOCASE',
     email.trim(),
@@ -414,7 +424,11 @@ export async function loginUser(db, { email, password, expectedRole }) {
     throw new Error('Correo o contraseña incorrectos.');
   }
   if (expectedRole && row.role !== expectedRole) {
-    throw new Error('Estas credenciales no pertenecen a una cuenta administradora.');
+    throw new Error(
+      expectedRole === ADMIN_ROLE
+        ? 'Estas credenciales no pertenecen a una cuenta administradora.'
+        : 'Estas credenciales no pertenecen a una cuenta de usuario.',
+    );
   }
   await db.runAsync(
     'INSERT OR REPLACE INTO local_session (id, user_id) VALUES (1, ?)',
@@ -443,12 +457,36 @@ export async function getCategories(db) {
   return db.getAllAsync('SELECT id, name FROM categories ORDER BY name');
 }
 
-async function assertAdministrator(db, userId) {
+async function assertCurrentUser(db, userId, expectedRole = null) {
+  if (!Number.isInteger(userId) || userId < 1) {
+    throw new Error('Inicia sesión con la cuenta correspondiente para realizar esta acción.');
+  }
   const user = await db.getFirstAsync(
-    "SELECT id FROM users WHERE id = ? AND role = 'ADMIN'",
+    `SELECT users.id, users.role
+    FROM local_session
+    JOIN users ON users.id = local_session.user_id
+    WHERE local_session.id = 1 AND users.id = ?`,
     userId,
   );
-  if (!user) throw new Error('Se requiere una cuenta administradora para realizar esta acción.');
+  if (!user) {
+    throw new Error('La sesión actual no corresponde a la cuenta que realiza esta acción.');
+  }
+  if (expectedRole && user.role !== expectedRole) {
+    throw new Error(
+      expectedRole === ADMIN_ROLE
+        ? 'Se requiere una cuenta administradora para realizar esta acción.'
+        : 'Se requiere una cuenta de usuario para realizar esta acción.',
+    );
+  }
+  return user;
+}
+
+async function assertAdministrator(db, userId) {
+  await assertCurrentUser(db, userId, ADMIN_ROLE);
+}
+
+async function assertRegularUser(db, userId) {
+  await assertCurrentUser(db, userId, USER_ROLE);
 }
 
 export async function addCategory(db, adminId, name) {
@@ -485,6 +523,7 @@ export async function getCourseCategories(db) {
 }
 
 export async function getCourses(db, userId = null, categoryId = null) {
+  if (userId !== null) await assertCurrentUser(db, userId);
   let where = 'WHERE courses.active = 1';
   const params = [userId];
   if (Number.isInteger(categoryId)) {
@@ -514,6 +553,7 @@ export async function getCourses(db, userId = null, categoryId = null) {
 }
 
 export async function getCourseById(db, courseId, userId = null) {
+  if (userId !== null) await assertCurrentUser(db, userId);
   const row = await db.getFirstAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
@@ -534,6 +574,7 @@ export async function getCourseById(db, courseId, userId = null) {
 }
 
 export async function getFavoriteCourses(db, userId) {
+  await assertCurrentUser(db, userId);
   return db.getAllAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
@@ -549,6 +590,7 @@ export async function getFavoriteCourses(db, userId) {
 }
 
 export async function getOwnedCourses(db, userId) {
+  await assertCurrentUser(db, userId);
   const rows = await db.getAllAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
@@ -570,6 +612,7 @@ export async function getOwnedCourses(db, userId) {
 }
 
 export async function toggleCourseFavorite(db, userId, courseId) {
+  await assertCurrentUser(db, userId);
   let isFavorite;
   await db.withTransactionAsync(async () => {
     const favorite = await db.getFirstAsync(
@@ -658,6 +701,7 @@ export async function deleteCourse(db, userId, courseId) {
   if (!Number.isInteger(courseId) || courseId < 1) {
     throw new Error('Selecciona un curso válido.');
   }
+  await assertCurrentUser(db, userId);
   await db.withTransactionAsync(async () => {
     const result = await db.runAsync(
       'DELETE FROM courses WHERE id = ? AND created_by = ?',
@@ -683,6 +727,7 @@ export async function getServices(db) {
 }
 
 export async function addService(db, userId, service) {
+  await assertRegularUser(db, userId);
   const title = service.title.trim();
   const description = service.description.trim();
   if (!title || !description) throw new Error('Completa el título y la descripción.');
@@ -714,6 +759,7 @@ export async function addService(db, userId, service) {
 }
 
 export async function createRequest(db, buyerId, serviceId) {
+  await assertRegularUser(db, buyerId);
   await db.withTransactionAsync(async () => {
     const service = await db.getFirstAsync(
       'SELECT id, owner_id, hours, spots FROM services WHERE id = ? AND active = 1',
@@ -748,6 +794,7 @@ export async function createRequest(db, buyerId, serviceId) {
 }
 
 export async function getRequests(db, userId) {
+  await assertRegularUser(db, userId);
   const rows = await db.getAllAsync(
     `SELECT r.id, r.status, r.hours,
       strftime('%Y-%m-%dT%H:%M:%fZ', r.created_at) AS sessionDate,
@@ -769,6 +816,7 @@ export async function getRequests(db, userId) {
 }
 
 export async function updateRequest(db, userId, requestId, nextStatus) {
+  await assertRegularUser(db, userId);
   await db.withTransactionAsync(async () => {
     const request = await db.getFirstAsync(
       'SELECT id, buyer_id, tutor_id, service_id, hours, status FROM requests WHERE id = ?',

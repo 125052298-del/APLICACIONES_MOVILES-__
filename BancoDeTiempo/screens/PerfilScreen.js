@@ -1,6 +1,7 @@
 import React from 'react';
 import { Page, T, Card, Btn, Row, C } from '../components/UI';
 import CourseCard from '../components/CourseCard';
+import { USER_ROLE } from '../utils/roles';
 
 export default function PerfilScreen({
   user,
@@ -46,9 +47,11 @@ export default function PerfilScreen({
               Cada hora de servicio equivale a un crédito. Al solicitar una sesión, los créditos se reservan hasta que se complete.
             </T>
           </Card>
-          <Btn outline color={C.blue} onPress={() => onNavigate('Publicar')}>
-            Publicar un servicio
-          </Btn>
+          {user.role === USER_ROLE ? (
+            <Btn outline color={C.blue} onPress={() => onNavigate('Publicar')}>
+              Publicar un servicio
+            </Btn>
+          ) : null}
           <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
             Explorar cursos
           </Btn>

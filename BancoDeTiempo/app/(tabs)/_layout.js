@@ -1,7 +1,9 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { C } from '../../components/UI';
+import { C, Page, T, Card } from '../../components/UI';
+import { useAuth } from '../../contexts/AuthContext';
+import { ADMIN_ROLE } from '../../utils/roles';
 
 const icons = {
   index: 'home-outline',
@@ -12,6 +14,23 @@ const icons = {
 };
 
 export default function TabsLayout() {
+  const { user, ready } = useAuth();
+  if (!ready) {
+    return (
+      <Page>
+        <Card><T>Validando sesión...</T></Card>
+      </Page>
+    );
+  }
+
+  const isAdmin = user?.role === ADMIN_ROLE;
+  const isGuest = !user;
+  const hiddenTab = () => null;
+  const memberTabOptions = isAdmin ? { tabBarButton: hiddenTab } : {};
+  const signedInOnlyTabOptions = isAdmin || isGuest
+    ? { tabBarButton: hiddenTab }
+    : {};
+
   return (
     <Tabs
       screenOptions={({ route }) => ({
@@ -23,11 +42,14 @@ export default function TabsLayout() {
         ),
       })}
     >
-      <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
-      <Tabs.Screen name="catalogo" options={{ title: 'Catálogo' }} />
-      <Tabs.Screen name="publicar" options={{ title: 'Publicar' }} />
-      <Tabs.Screen name="intercambios" options={{ title: 'Intercambios' }} />
-      <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
+      <Tabs.Screen name="index" options={{ title: 'Inicio', ...memberTabOptions }} />
+      <Tabs.Screen name="catalogo" options={{ title: 'Catálogo', ...memberTabOptions }} />
+      <Tabs.Screen name="publicar" options={{ title: 'Publicar', ...signedInOnlyTabOptions }} />
+      <Tabs.Screen name="intercambios" options={{ title: 'Intercambios', ...signedInOnlyTabOptions }} />
+      <Tabs.Screen
+        name="perfil"
+        options={{ title: isAdmin ? 'Mi perfil' : 'Perfil' }}
+      />
     </Tabs>
   );
 }

@@ -3,9 +3,19 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import PublicarScreen from '../../screens/PublicarScreen';
 import { useAuth } from '../../contexts/AuthContext';
+import RoleGuard from '../../components/RoleGuard';
+import { USER_ROLE } from '../../utils/roles';
 import { addService, getCategories } from '../../services/database';
 
 export default function PublicarRoute() {
+  return (
+    <RoleGuard allowedRoles={[USER_ROLE]}>
+      <PublicarContent />
+    </RoleGuard>
+  );
+}
+
+function PublicarContent() {
   const db = useSQLiteContext();
   const { user } = useAuth();
   const [categories, setCategories] = useState([]);

@@ -3,6 +3,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import PerfilScreen from '../../screens/PerfilScreen';
 import { useAuth } from '../../contexts/AuthContext';
+import RoleGuard from '../../components/RoleGuard';
+import { ADMIN_ROLE, USER_ROLE } from '../../utils/roles';
 import {
   getFavoriteCourses,
   getOwnedCourses,
@@ -11,28 +13,40 @@ import {
 } from '../../services/database';
 
 export default function PerfilRoute() {
+  return (
+    <RoleGuard allowedRoles={[ADMIN_ROLE, USER_ROLE]} allowGuest>
+      <PerfilContent />
+    </RoleGuard>
+  );
+}
+
+function PerfilContent() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const [favoriteCourses, setFavoriteCourses] = useState([]);
-  const [ownedCourses, setOwnedCourses] = useState([]);
-  const [courseFeedback, setCourseFeedback] = useState(null);
+  const [profileCourses, setProfileCourses] = useState({
+    userId: null,
+    favorites: [],
+    owned: [],
+  });
+  const [courseFeedbackState, setCourseFeedbackState] = useState(null);
   const [deletingCourse, setDeletingCourse] = useState(false);
+  const setCourseFeedback = useCallback((value) => {
+    setCourseFeedbackState({ userId: user?.id ?? null, value });
+  }, [user?.id]);
 
   const loadProfileCourses = useCallback(async () => {
     if (!user) {
-      setFavoriteCourses([]);
-      setOwnedCourses([]);
+      setProfileCourses({ userId: null, favorites: [], owned: [] });
       return;
     }
     const [favorites, owned] = await Promise.all([
       getFavoriteCourses(db, user.id),
       getOwnedCourses(db, user.id),
     ]);
-    setFavoriteCourses(favorites);
-    setOwnedCourses(owned);
+    setProfileCourses({ userId: user.id, favorites, owned });
     setCourseFeedback(null);
-  }, [db, user]);
+  }, [db, setCourseFeedback, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -42,7 +56,7 @@ export default function PerfilRoute() {
           text: `No se pudieron cargar tus cursos: ${error.message}`,
         }),
       );
-    }, [loadProfileCourses]),
+    }, [loadProfileCourses, setCourseFeedback]),
   );
 
   async function signOut() {
@@ -92,12 +106,19 @@ export default function PerfilRoute() {
     }
   }
 
+  const courseFeedbackForUser = courseFeedbackState?.userId === user?.id
+    ? courseFeedbackState.value
+    : null;
+  const visibleCourses = profileCourses.userId === user?.id
+    ? profileCourses
+    : { favorites: [], owned: [] };
+
   return (
     <PerfilScreen
       user={user}
-      favoriteCourses={favoriteCourses}
-      ownedCourses={ownedCourses}
-      courseFeedback={courseFeedback}
+      favoriteCourses={visibleCourses.favorites}
+      ownedCourses={visibleCourses.owned}
+      courseFeedback={courseFeedbackForUser}
       deletingCourse={deletingCourse}
       onNavigate={navigate}
       onToggleFavorite={toggleFavorite}

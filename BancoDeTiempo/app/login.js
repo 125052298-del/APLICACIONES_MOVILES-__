@@ -4,6 +4,12 @@ import { useSQLiteContext } from 'expo-sqlite';
 import LoginScreen from '../screens/LoginScreen';
 import { useAuth } from '../contexts/AuthContext';
 import { getAdminCount } from '../services/database';
+import {
+  ADMIN_ROLE,
+  getRoleHomeRoute,
+  isKnownRole,
+  USER_ROLE,
+} from '../utils/roles';
 
 export default function LoginRoute() {
   const router = useRouter();
@@ -14,7 +20,7 @@ export default function LoginRoute() {
   const [canRegisterAdmin, setCanRegisterAdmin] = useState(null);
 
   useEffect(() => {
-    if (user) router.replace('/(tabs)');
+    if (user && isKnownRole(user.role)) router.replace(getRoleHomeRoute(user));
   }, [router, user]);
 
   useEffect(() => {
@@ -59,14 +65,19 @@ export default function LoginRoute() {
 
     setBusy(true);
     try {
-      if (mode === 'register' && isAdmin) await createAdmin({ name, email, password });
-      else if (mode === 'register') await register({ name, email, password });
-      else await login({
-        email,
-        password,
-        expectedRole: isAdmin ? 'ADMIN' : undefined,
-      });
-      router.replace('/(tabs)');
+      let authenticatedUser;
+      if (mode === 'register' && isAdmin) {
+        authenticatedUser = await createAdmin({ name, email, password });
+      } else if (mode === 'register') {
+        authenticatedUser = await register({ name, email, password });
+      } else {
+        authenticatedUser = await login({
+          email,
+          password,
+          expectedRole: isAdmin ? ADMIN_ROLE : USER_ROLE,
+        });
+      }
+      router.replace(getRoleHomeRoute(authenticatedUser));
     } catch (submitError) {
       setError(submitError.message);
     } finally {

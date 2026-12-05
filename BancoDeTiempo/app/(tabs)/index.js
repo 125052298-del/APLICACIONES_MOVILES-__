@@ -3,6 +3,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import InicioScreen from '../../screens/InicioScreen';
 import { useAuth } from '../../contexts/AuthContext';
+import RoleGuard from '../../components/RoleGuard';
+import { USER_ROLE } from '../../utils/roles';
 import {
   createRequest,
   getCourses,
@@ -10,6 +12,14 @@ import {
 } from '../../services/database';
 
 export default function HomeRoute() {
+  return (
+    <RoleGuard allowedRoles={[USER_ROLE]} allowGuest>
+      <HomeContent />
+    </RoleGuard>
+  );
+}
+
+function HomeContent() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { user, refreshUser } = useAuth();

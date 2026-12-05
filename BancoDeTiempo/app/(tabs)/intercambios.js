@@ -3,9 +3,19 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import IntercambiosScreen from '../../screens/IntercambiosScreen';
 import { useAuth } from '../../contexts/AuthContext';
+import RoleGuard from '../../components/RoleGuard';
+import { USER_ROLE } from '../../utils/roles';
 import { getRequests, updateRequest } from '../../services/database';
 
 export default function IntercambiosRoute() {
+  return (
+    <RoleGuard allowedRoles={[USER_ROLE]}>
+      <IntercambiosContent />
+    </RoleGuard>
+  );
+}
+
+function IntercambiosContent() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { user, refreshUser } = useAuth();

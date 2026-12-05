@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import AdminScreen from '../screens/AdminScreen';
 import { useAuth } from '../contexts/AuthContext';
 import { Page, T, Card } from '../components/UI';
+import { ADMIN_ROLE, getRoleHomeRoute } from '../utils/roles';
 import {
   addCategory,
   addCourse,
@@ -22,7 +23,7 @@ export default function AdminRoute() {
   const [message, setMessage] = useState(null);
 
   const loadContent = useCallback(async () => {
-    if (!user || user.role !== 'ADMIN') return;
+    if (!user || user.role !== ADMIN_ROLE) return;
     const [availableCategories, availableCourses] = await Promise.all([
       getCategories(db),
       getCourses(db, user.id),
@@ -95,7 +96,7 @@ export default function AdminRoute() {
     );
   }
   if (!user) return <Redirect href="/login" />;
-  if (user.role !== 'ADMIN') return <Redirect href="/(tabs)" />;
+  if (user.role !== ADMIN_ROLE) return <Redirect href={getRoleHomeRoute(user)} />;
 
   return (
     <AdminScreen

@@ -35,6 +35,12 @@ npm run android
 
 La base `banco-de-tiempo.db` se crea o actualiza automáticamente al iniciar. SQLite conserva las cuentas, servicios, cursos, favoritos, solicitudes, créditos y la sesión en el dispositivo. En web, los datos quedan en el almacenamiento del navegador y no se comparten con el dispositivo móvil.
 
+## Roles y cursos creados
+
+El sistema tiene dos roles de cuenta: `USUARIO` y `ADMIN`. Los usuarios acceden a las pestañas de servicios e intercambios; los administradores llegan al panel administrativo. Las rutas y las operaciones de escritura vuelven a validar la sesión y el rol en la capa SQLite. El modo invitado solo permite explorar.
+
+Los cursos nuevos guardan el identificador de su creador en `courses.created_by` y aparecen en “Mis cursos publicados” del perfil de esa cuenta. Al actualizar una base existente, la migración agrega esa relación si falta, sin borrar cursos ni asignar los cursos antiguos cuyo creador no se puede determinar con seguridad.
+
 ## Funciones
 
 - Registro e inicio de sesión local; cada cuenta nueva recibe 5 créditos.

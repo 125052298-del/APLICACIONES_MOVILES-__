@@ -3,9 +3,19 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import CatalogoScreen from '../../screens/CatalogoScreen';
 import { useAuth } from '../../contexts/AuthContext';
+import RoleGuard from '../../components/RoleGuard';
+import { USER_ROLE } from '../../utils/roles';
 import { createRequest, getServices } from '../../services/database';
 
 export default function CatalogoRoute() {
+  return (
+    <RoleGuard allowedRoles={[USER_ROLE]} allowGuest>
+      <CatalogoContent />
+    </RoleGuard>
+  );
+}
+
+function CatalogoContent() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { user, refreshUser } = useAuth();
