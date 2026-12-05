@@ -11,7 +11,7 @@ export default function LoginRoute() {
   const { user, login, register, createAdmin } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [canRegisterAdmin, setCanRegisterAdmin] = useState(false);
+  const [canRegisterAdmin, setCanRegisterAdmin] = useState(null);
 
   useEffect(() => {
     if (user) router.replace('/(tabs)');
@@ -61,7 +61,11 @@ export default function LoginRoute() {
     try {
       if (mode === 'register' && isAdmin) await createAdmin({ name, email, password });
       else if (mode === 'register') await register({ name, email, password });
-      else await login({ email, password });
+      else await login({
+        email,
+        password,
+        expectedRole: isAdmin ? 'ADMIN' : undefined,
+      });
       router.replace('/(tabs)');
     } catch (submitError) {
       setError(submitError.message);

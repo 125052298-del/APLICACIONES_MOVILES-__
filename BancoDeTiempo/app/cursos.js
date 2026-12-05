@@ -72,8 +72,9 @@ export default function CursosRoute() {
       feedback={feedback}
       onSelectCategory={setCategoryId}
       onToggleFavorite={toggleFavorite}
+      onViewDetails={(course) => router.push(`/curso/${course.id}`)}
       onNavigate={navigate}
-      onBack={() => router.push('/(tabs)')}
+      onBack={() => router.replace('/(tabs)')}
     />
   );
 }

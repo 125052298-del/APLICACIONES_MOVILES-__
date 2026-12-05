@@ -1,10 +1,21 @@
 import React, { useState } from 'react';
 import { Image, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Card, C, Row, T } from './UI';
+import { Btn, Card, C, Row, T } from './UI';
 
-export default function CourseCard({ course, onToggleFavorite }) {
+export default function CourseCard({
+  course,
+  onToggleFavorite,
+  onViewDetails,
+  onDeleteCourse,
+  deleteBusy = false,
+}) {
   const [imageError, setImageError] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  async function confirmDelete() {
+    if (await onDeleteCourse(course)) setConfirmingDelete(false);
+  }
 
   return (
     <Card>
@@ -76,6 +87,54 @@ export default function CourseCard({ course, onToggleFavorite }) {
       <T size={12} color={C.muted} style={{ marginTop: 5 }}>
         Instructor: {course.instructor}
       </T>
+      {onViewDetails ? (
+        <Btn
+          outline
+          color={C.blue}
+          onPress={() => onViewDetails(course)}
+          style={{ marginTop: 12 }}
+        >
+          Ver detalles
+        </Btn>
+      ) : null}
+      {onDeleteCourse ? (
+        confirmingDelete ? (
+          <View style={{ marginTop: 10 }}>
+            <T size={13} color="#b42318">
+              ¿Eliminar “{course.title}”? Esta acción no se puede deshacer.
+            </T>
+            <Row style={{ marginTop: 5 }}>
+              <Btn
+                outline
+                color={C.muted}
+                style={{ flex: 1 }}
+                onPress={() => setConfirmingDelete(false)}
+                disabled={deleteBusy}
+              >
+                Cancelar
+              </Btn>
+              <Btn
+                color="#b42318"
+                style={{ flex: 1, marginLeft: 8 }}
+                onPress={confirmDelete}
+                disabled={deleteBusy}
+              >
+                {deleteBusy ? 'Eliminando…' : 'Confirmar eliminación'}
+              </Btn>
+            </Row>
+          </View>
+        ) : (
+          <Btn
+            outline
+            color="#b42318"
+            onPress={() => setConfirmingDelete(true)}
+            disabled={deleteBusy}
+            style={{ marginTop: 8 }}
+          >
+            Eliminar mi curso
+          </Btn>
+        )
+      ) : null}
     </Card>
   );
 }

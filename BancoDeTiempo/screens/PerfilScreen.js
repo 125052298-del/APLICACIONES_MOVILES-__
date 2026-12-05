@@ -1,9 +1,17 @@
 import React from 'react';
 import { Page, T, Card, Btn, Row, C } from '../components/UI';
+import CourseCard from '../components/CourseCard';
 
 export default function PerfilScreen({
   user,
+  favoriteCourses = [],
+  ownedCourses = [],
+  courseFeedback,
+  deletingCourse = false,
   onNavigate,
+  onToggleFavorite,
+  onDeleteOwnCourse,
+  onViewCourseDetails,
   onLogin,
   onLogout,
 }) {
@@ -47,6 +55,54 @@ export default function PerfilScreen({
           <Btn outline color="#d94b67" onPress={() => onNavigate('Favoritos')}>
             Mis cursos favoritos
           </Btn>
+          {courseFeedback ? (
+            <Card>
+              <T color={courseFeedback.type === 'error' ? '#b42318' : C.green}>
+                {courseFeedback.text}
+              </T>
+            </Card>
+          ) : null}
+          <Row style={{ marginTop: 10, marginBottom: 8 }}>
+            <T bold size={18}>Mis favoritos</T>
+            <T size={12} color={C.muted}>{favoriteCourses.length}</T>
+          </Row>
+          {favoriteCourses.length ? (
+            favoriteCourses.map((course) => (
+              <CourseCard
+                key={`favorite-${course.id}`}
+                course={course}
+                onToggleFavorite={onToggleFavorite}
+                onViewDetails={onViewCourseDetails}
+              />
+            ))
+          ) : (
+            <Card>
+              <T color={C.muted}>Aún no tienes cursos favoritos.</T>
+              <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
+                Explorar cursos
+              </Btn>
+            </Card>
+          )}
+          <Row style={{ marginTop: 10, marginBottom: 8 }}>
+            <T bold size={18}>Mis cursos publicados</T>
+            <T size={12} color={C.muted}>{ownedCourses.length}</T>
+          </Row>
+          {ownedCourses.length ? (
+            ownedCourses.map((course) => (
+              <CourseCard
+                key={`owned-${course.id}`}
+                course={course}
+                onToggleFavorite={onToggleFavorite}
+                onViewDetails={onViewCourseDetails}
+                onDeleteCourse={onDeleteOwnCourse}
+                deleteBusy={deletingCourse}
+              />
+            ))
+          ) : (
+            <Card>
+              <T color={C.muted}>Aún no has publicado cursos.</T>
+            </Card>
+          )}
           {user.role === 'ADMIN' ? (
             <Btn color={C.blue} onPress={() => onNavigate('Admin')}>
               Panel administrativo

@@ -7,6 +7,7 @@ import { Page, T, Card } from '../components/UI';
 import {
   addCategory,
   addCourse,
+  deleteCourse,
   getCategories,
   getCourses,
 } from '../services/database';
@@ -70,6 +71,22 @@ export default function AdminRoute() {
     }
   }
 
+  async function removeCourse(course) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await deleteCourse(db, user.id, course.id);
+      await loadContent();
+      setMessage({ type: 'success', text: 'Tu curso se eliminó del catálogo.' });
+      return true;
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!ready) {
     return (
       <Page>
@@ -84,11 +101,17 @@ export default function AdminRoute() {
     <AdminScreen
       categories={categories}
       courses={courses}
+      currentUserId={user.id}
       busy={busy}
       message={message}
-      onBack={() => router.push('/(tabs)/perfil')}
+      onBack={() => router.replace('/(tabs)/perfil')}
+      onNavigate={(label) => {
+        if (label === 'Cursos') router.push('/cursos');
+      }}
       onAddCategory={createCategory}
       onAddCourse={createCourse}
+      onDeleteCourse={removeCourse}
+      onViewCourseDetails={(course) => router.push(`/curso/${course.id}`)}
     />
   );
 }

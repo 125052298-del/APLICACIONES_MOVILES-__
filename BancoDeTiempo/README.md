@@ -4,17 +4,33 @@ Aplicación Expo con navegación mediante Expo Router y persistencia local en SQ
 
 ## Ejecutar
 
-Desde esta carpeta:
+### Requisitos
+
+- Git.
+- Node.js LTS (incluye npm).
+- Para usar un teléfono Android o iPhone: instala Expo Go en el dispositivo y conéctalo a la misma red Wi-Fi que la computadora.
+
+### Descargar e instalar
+
+En PowerShell, ejecuta:
 
 ```powershell
-npm install
+git clone https://github.com/125052298-del/APLICACIONES_MOVILES-__.git
+Set-Location .\APLICACIONES_MOVILES-__\BancoDeTiempo
+npm ci
 npm start
 ```
 
-Para abrir la versión web:
+Cuando aparezca el código QR, escanéalo desde Expo Go. Para iniciar la versión web:
 
 ```powershell
 npm run web
+```
+
+Para abrir en un emulador Android configurado con Android Studio:
+
+```powershell
+npm run android
 ```
 
 La base `banco-de-tiempo.db` se crea o actualiza automáticamente al iniciar. SQLite conserva las cuentas, servicios, cursos, favoritos, solicitudes, créditos y la sesión en el dispositivo. En web, los datos quedan en el almacenamiento del navegador y no se comparten con el dispositivo móvil.
@@ -26,9 +42,10 @@ La base `banco-de-tiempo.db` se crea o actualiza automáticamente al iniciar. SQ
 - Solicitudes con reserva de créditos, aceptación o rechazo y devolución automática cuando se rechaza.
 - Confirmación de sesiones y transferencia de créditos al tutor.
 - Perfil, saldo y sesión persistidos localmente.
-- Seis cursos iniciales con imágenes, organizados por categorías, con búsqueda y favoritos.
-- Opción para crear el administrador inicial dentro del formulario normal de registro; solo aparece si no existe uno.
-- Panel administrador para agregar categorías y cursos, con imagen HTTPS opcional.
+- Dieciséis cursos iniciales con imágenes, organizados por categorías, con búsqueda y favoritos.
+- Detalle de cada curso disponible desde inicio, el catálogo y favoritos. El perfil muestra los cursos favoritos y los publicados por la cuenta; los cursos agregados quedan visibles para las cuentas de la misma instalación.
+- Acceso de administrador disponible desde la pantalla inicial: permite crear el primer administrador si no existe o iniciar sesión con las credenciales del administrador existente.
+- Panel administrador para agregar categorías y cursos sin títulos duplicados, revisar y filtrar cursos propios y de la comunidad, y borrar únicamente los cursos propios. Permite elegir una foto del dispositivo o pegar una URL HTTPS.
 - Navegación inferior con Expo Router.
 
-La primera cuenta administradora se crea una sola vez desde el selector de tipo de cuenta en el registro; después, su panel permite agregar categorías y cursos. Las imágenes de muestra se descargan desde Unsplash y requieren Internet; si una imagen no carga, se muestra un ícono de respaldo. Los créditos y cuentas son propios de cada instalación; esta aplicación no sincroniza datos entre dispositivos. Los datos se guardan localmente y no están cifrados como una base de datos del sistema bancario.
+La primera cuenta administradora se crea desde el acceso de administrador cuando aún no existe; después, ese acceso sirve para iniciar sesión, no para crear administradores adicionales. El panel del administrador permite agregar categorías y cursos. Las imágenes de muestra se descargan desde Unsplash y requieren Internet; si una imagen no carga, se muestra un ícono de respaldo. Los créditos y cuentas son propios de cada instalación; esta aplicación no sincroniza datos entre dispositivos. Los datos se guardan localmente y no están cifrados como una base de datos del sistema bancario.

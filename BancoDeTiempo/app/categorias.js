@@ -26,7 +26,7 @@ export default function CategoriasRoute() {
     <CategoriasScreen
       categories={categories}
       error={error}
-      onBack={() => router.push('/cursos')}
+      onBack={() => router.replace('/cursos')}
       onSelect={selectCategory}
       onBrowseCourses={() => router.push('/cursos')}
     />

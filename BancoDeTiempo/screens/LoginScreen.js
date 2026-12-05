@@ -6,7 +6,7 @@ import { Page, T, Card, Btn, Chips, Input, C } from '../components/UI';
 export default function LoginScreen({
   onSubmit,
   onGuest,
-  canRegisterAdmin,
+  canRegisterAdmin = false,
   busy,
   error,
 }) {
@@ -16,6 +16,7 @@ export default function LoginScreen({
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [adminLogin, setAdminLogin] = useState(false);
 
   function submit() {
     onSubmit({
@@ -24,7 +25,7 @@ export default function LoginScreen({
       email,
       password,
       passwordConfirmation,
-      isAdmin: registering && creatingAdmin,
+      isAdmin: registering ? creatingAdmin : adminLogin,
     });
   }
 
@@ -79,8 +80,39 @@ export default function LoginScreen({
       </Card>
       <Card>
         <T size={21} bold style={{ marginBottom: 8 }}>
-          {registering ? 'Crear cuenta' : 'Iniciar sesión'}
+          {registering
+            ? 'Crear cuenta'
+            : adminLogin
+              ? 'Acceso de administrador'
+              : 'Iniciar sesión'}
         </T>
+        {!registering && typeof canRegisterAdmin === 'boolean' ? (
+          <>
+            <T bold style={{ marginBottom: 4 }}>Tipo de acceso</T>
+            <Chips
+              items={['Usuario', 'Administrador']}
+              selected={adminLogin ? 1 : 0}
+              color={C.blue}
+              onSelect={(index) => {
+                const selectingAdmin = index === 1;
+                setAdminLogin(selectingAdmin);
+                if (selectingAdmin && canRegisterAdmin) {
+                  setRegistering(true);
+                  setCreatingAdmin(true);
+                }
+              }}
+            />
+            {adminLogin ? (
+              <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
+                Ingresa las credenciales de una cuenta administradora existente.
+              </T>
+            ) : null}
+          </>
+        ) : !registering ? (
+          <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
+            Verificando el acceso de administrador...
+          </T>
+        ) : null}
         {registering && (
           <Input
             placeholder="Nombre completo"
@@ -97,7 +129,10 @@ export default function LoginScreen({
               items={['Usuario', 'Administrador']}
               selected={creatingAdmin ? 1 : 0}
               color={C.blue}
-              onSelect={(index) => setCreatingAdmin(index === 1)}
+              onSelect={(index) => {
+                setCreatingAdmin(index === 1);
+                setAdminLogin(false);
+              }}
             />
             {creatingAdmin ? (
               <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
@@ -150,6 +185,7 @@ export default function LoginScreen({
           onPress={() => {
             setRegistering((current) => !current);
             setCreatingAdmin(false);
+            setAdminLogin(false);
             setPasswordConfirmation('');
           }}
           disabled={busy}

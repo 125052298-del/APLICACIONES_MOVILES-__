@@ -10,6 +10,7 @@ export default function CursosScreen({
   feedback,
   onSelectCategory,
   onToggleFavorite,
+  onViewDetails,
   onNavigate,
   onBack,
 }) {
@@ -71,6 +72,7 @@ export default function CursosScreen({
             key={course.id}
             course={course}
             onToggleFavorite={onToggleFavorite}
+            onViewDetails={onViewDetails}
           />
         ))
       ) : (

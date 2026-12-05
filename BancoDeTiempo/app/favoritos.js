@@ -43,10 +43,11 @@ export default function FavoritosRoute() {
       user={user}
       courses={courses}
       feedback={feedback}
-      onBack={() => router.push('/cursos')}
+      onBack={() => router.replace('/cursos')}
       onLogin={() => router.push('/login')}
-      onBrowseCourses={() => router.push('/cursos')}
+      onBrowseCourses={() => router.replace('/cursos')}
       onToggleFavorite={removeFavorite}
+      onViewDetails={(course) => router.push(`/curso/${course.id}`)}
     />
   );
 }

@@ -10,6 +10,7 @@ export default function FavoritosScreen({
   onBack,
   onBrowseCourses,
   onToggleFavorite,
+  onViewDetails,
 }) {
   return (
     <Page>
@@ -36,6 +37,7 @@ export default function FavoritosScreen({
             key={course.id}
             course={course}
             onToggleFavorite={onToggleFavorite}
+            onViewDetails={onViewDetails}
           />
         ))
       ) : (

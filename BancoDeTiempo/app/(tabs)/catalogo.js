@@ -51,7 +51,9 @@ export default function CatalogoRoute() {
       Cursos: '/cursos',
       Favoritos: '/favoritos',
     };
-    if (paths[label]) router.push(paths[label]);
+    if (!paths[label]) return;
+    if (label === 'Perfil') router.replace(paths[label]);
+    else router.push(paths[label]);
   }
 
   return (

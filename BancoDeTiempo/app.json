@@ -24,7 +24,14 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Banco de Tiempo necesita acceso a tus fotos para agregarlas como imagen de un curso.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

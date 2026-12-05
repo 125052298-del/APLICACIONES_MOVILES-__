@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 
 export async function initializeDatabase(db) {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -103,6 +103,7 @@ export async function initializeDatabase(db) {
       'Finanzas',
       'Emprendimiento',
       'Bienestar',
+      'Cocina',
     ];
     for (const name of categories) {
       await db.runAsync('INSERT OR IGNORE INTO categories (name) VALUES (?)', name);
@@ -169,6 +170,108 @@ export async function initializeDatabase(db) {
         hours: 2,
         level: 'Todos los niveles',
       },
+      {
+        key: 'javascript-desde-cero',
+        category: 'Tecnología',
+        title: 'JavaScript desde cero',
+        description: 'Conoce variables, funciones y eventos con ejercicios para crear páginas interactivas.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
+        hours: 5,
+        level: 'Principiante',
+      },
+      {
+        key: 'canva-redes-sociales',
+        category: 'Diseño',
+        title: 'Diseño para redes con Canva',
+        description: 'Crea publicaciones claras con plantillas, tipografía y paletas de color.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1545235617-9465d2a55698?auto=format&fit=crop&w=1200&q=80',
+        hours: 3,
+        level: 'Principiante',
+      },
+      {
+        key: 'fotografia-movil',
+        category: 'Diseño',
+        title: 'Fotografía con tu teléfono',
+        description: 'Practica encuadre, luz natural y composición usando la cámara de tu móvil.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=80',
+        hours: 2,
+        level: 'Principiante',
+      },
+      {
+        key: 'frances-para-viajar',
+        category: 'Idiomas',
+        title: 'Francés básico para viajar',
+        description: 'Aprende saludos y expresiones útiles para transporte, comida y hospedaje.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80',
+        hours: 4,
+        level: 'Principiante',
+      },
+      {
+        key: 'presupuesto-personal',
+        category: 'Finanzas',
+        title: 'Presupuesto personal paso a paso',
+        description: 'Organiza ingresos y gastos y establece metas de ahorro alcanzables.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1200&q=80',
+        hours: 3,
+        level: 'Básico',
+      },
+      {
+        key: 'marketing-negocio',
+        category: 'Emprendimiento',
+        title: 'Marketing digital para pequeños negocios',
+        description: 'Define a quién quieres llegar y prepara un plan sencillo de contenido y promoción.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
+        hours: 4,
+        level: 'Básico',
+      },
+      {
+        key: 'reparacion-bicicleta',
+        category: 'Reparaciones',
+        title: 'Mantenimiento básico de bicicletas',
+        description: 'Revisa frenos, llantas y cadena, y aprende cuidados básicos para tus recorridos.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1200&q=80',
+        hours: 3,
+        level: 'Principiante',
+        modality: 'Presencial',
+      },
+      {
+        key: 'comunicacion-efectiva',
+        category: 'Asesorías',
+        title: 'Comunicación efectiva en equipo',
+        description: 'Practica escucha activa, retroalimentación clara y acuerdos de colaboración.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=80',
+        hours: 2,
+        level: 'Básico',
+      },
+      {
+        key: 'bienestar-autocuidado',
+        category: 'Bienestar',
+        title: 'Hábitos de bienestar y autocuidado',
+        description: 'Diseña una rutina realista de descanso, movimiento y pausas saludables.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80',
+        hours: 2,
+        level: 'Todos los niveles',
+      },
+      {
+        key: 'cocina-principiantes',
+        category: 'Cocina',
+        title: 'Cocina práctica para principiantes',
+        description: 'Prepara platillos sencillos y conoce técnicas básicas para organizar ingredientes.',
+        instructor: 'Comunidad Banco de Tiempo',
+        imageUrl: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80',
+        hours: 3,
+        level: 'Principiante',
+        modality: 'Presencial',
+      },
     ];
 
     for (const course of sampleCourses) {
@@ -179,7 +282,7 @@ export async function initializeDatabase(db) {
       await db.runAsync(
         `INSERT OR IGNORE INTO courses
           (seed_key, category_id, title, description, instructor, image_url, duration_hours, level, modality)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'En Línea')`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         course.key,
         category.id,
         course.title,
@@ -188,6 +291,7 @@ export async function initializeDatabase(db) {
         course.imageUrl,
         course.hours,
         course.level,
+        course.modality ?? 'En Línea',
       );
       await db.runAsync(
         `UPDATE courses SET image_url = ?
@@ -301,13 +405,16 @@ export async function createFirstAdmin(db, { name, email, password }) {
   }
 }
 
-export async function loginUser(db, { email, password }) {
+export async function loginUser(db, { email, password, expectedRole }) {
   const row = await db.getFirstAsync(
     'SELECT * FROM users WHERE email = ? COLLATE NOCASE',
     email.trim(),
   );
   if (!row || (await hashPassword(password, row.password_salt)) !== row.password_hash) {
     throw new Error('Correo o contraseña incorrectos.');
+  }
+  if (expectedRole && row.role !== expectedRole) {
+    throw new Error('Estas credenciales no pertenecen a una cuenta administradora.');
   }
   await db.runAsync(
     'INSERT OR REPLACE INTO local_session (id, user_id) VALUES (1, ?)',
@@ -389,6 +496,7 @@ export async function getCourses(db, userId = null, categoryId = null) {
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
       courses.level, courses.modality,
+      courses.created_by AS createdBy, users.name AS createdByName,
       categories.id AS categoryId, categories.name AS category,
       EXISTS (
         SELECT 1 FROM course_favorites
@@ -397,11 +505,32 @@ export async function getCourses(db, userId = null, categoryId = null) {
       ) AS isFavorite
     FROM courses
     JOIN categories ON categories.id = courses.category_id
+    LEFT JOIN users ON users.id = courses.created_by
     ${where}
     ORDER BY courses.title`,
     ...params,
   );
   return rows.map((row) => ({ ...row, isFavorite: Boolean(row.isFavorite) }));
+}
+
+export async function getCourseById(db, courseId, userId = null) {
+  const row = await db.getFirstAsync(
+    `SELECT courses.id, courses.title, courses.description, courses.instructor,
+      courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
+      courses.level, courses.modality,
+      categories.id AS categoryId, categories.name AS category,
+      EXISTS (
+        SELECT 1 FROM course_favorites
+        WHERE course_favorites.course_id = courses.id
+          AND course_favorites.user_id = ?
+      ) AS isFavorite
+    FROM courses
+    JOIN categories ON categories.id = courses.category_id
+    WHERE courses.id = ? AND courses.active = 1`,
+    userId,
+    courseId,
+  );
+  return row ? { ...row, isFavorite: Boolean(row.isFavorite) } : null;
 }
 
 export async function getFavoriteCourses(db, userId) {
@@ -417,6 +546,27 @@ export async function getFavoriteCourses(db, userId) {
     ORDER BY course_favorites.created_at DESC`,
     userId,
   ).then((rows) => rows.map((row) => ({ ...row, isFavorite: true })));
+}
+
+export async function getOwnedCourses(db, userId) {
+  const rows = await db.getAllAsync(
+    `SELECT courses.id, courses.title, courses.description, courses.instructor,
+      courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
+      courses.level, courses.modality,
+      categories.id AS categoryId, categories.name AS category,
+      EXISTS (
+        SELECT 1 FROM course_favorites
+        WHERE course_favorites.course_id = courses.id
+          AND course_favorites.user_id = ?
+      ) AS isFavorite
+    FROM courses
+    JOIN categories ON categories.id = courses.category_id
+    WHERE courses.active = 1 AND courses.created_by = ?
+    ORDER BY courses.created_at DESC, courses.id DESC`,
+    userId,
+    userId,
+  );
+  return rows.map((row) => ({ ...row, isFavorite: Boolean(row.isFavorite) }));
 }
 
 export async function toggleCourseFavorite(db, userId, courseId) {
@@ -460,8 +610,13 @@ export async function addCourse(db, adminId, course) {
     throw new Error('La duración debe estar entre 1 y 100 horas.');
   }
   if (!course.level?.trim()) throw new Error('Selecciona el nivel del curso.');
-  if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) {
-    throw new Error('La imagen debe usar una dirección HTTPS válida.');
+  if (
+    imageUrl &&
+    !/^https:\/\/\S+$/i.test(imageUrl) &&
+    !/^(file|content):\/\/\S+$/i.test(imageUrl) &&
+    !/^blob:\S+$/i.test(imageUrl)
+  ) {
+    throw new Error('La imagen debe ser una dirección HTTPS válida o una foto seleccionada del dispositivo.');
   }
   if (!['En Línea', 'Presencial'].includes(course.modality)) {
     throw new Error('Selecciona una modalidad válida.');
@@ -473,20 +628,46 @@ export async function addCourse(db, adminId, course) {
   );
   if (!category) throw new Error('La categoría seleccionada ya no existe.');
 
-  await db.runAsync(
-    `INSERT INTO courses
-      (category_id, title, description, instructor, image_url, duration_hours, level, modality, created_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    course.categoryId,
-    title,
-    description,
-    instructor,
-    imageUrl,
-    course.durationHours,
-    course.level.trim(),
-    course.modality,
-    adminId,
-  );
+  const normalizedTitle = title.normalize('NFC').replace(/\s+/g, ' ').toLowerCase();
+  await db.withTransactionAsync(async () => {
+    const existingCourses = await db.getAllAsync('SELECT title FROM courses');
+    const duplicate = existingCourses.some(
+      (existingCourse) =>
+        existingCourse.title.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === normalizedTitle,
+    );
+    if (duplicate) throw new Error('Ya existe un curso con ese título.');
+
+    await db.runAsync(
+      `INSERT INTO courses
+        (category_id, title, description, instructor, image_url, duration_hours, level, modality, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      course.categoryId,
+      title,
+      description,
+      instructor,
+      imageUrl,
+      course.durationHours,
+      course.level.trim(),
+      course.modality,
+      adminId,
+    );
+  });
+}
+
+export async function deleteCourse(db, userId, courseId) {
+  if (!Number.isInteger(courseId) || courseId < 1) {
+    throw new Error('Selecciona un curso válido.');
+  }
+  await db.withTransactionAsync(async () => {
+    const result = await db.runAsync(
+      'DELETE FROM courses WHERE id = ? AND created_by = ?',
+      courseId,
+      userId,
+    );
+    if (result.changes === 0) {
+      throw new Error('Solo puedes eliminar cursos que publicaste.');
+    }
+  });
 }
 
 export async function getServices(db) {

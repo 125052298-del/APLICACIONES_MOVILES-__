@@ -64,7 +64,12 @@ export default function HomeRoute() {
       Categorías: '/categorias',
       Favoritos: '/favoritos',
     };
-    if (paths[label]) router.push(paths[label]);
+    if (!paths[label]) return;
+    if (['Publicar', 'Perfil', 'Catálogo'].includes(label)) {
+      router.replace(paths[label]);
+    } else {
+      router.push(paths[label]);
+    }
   }
 
   return (
@@ -72,6 +77,7 @@ export default function HomeRoute() {
       user={user}
       services={services}
       courses={courses}
+      onViewCourseDetails={(course) => router.push(`/curso/${course.id}`)}
       onNavigate={navigate}
       onRequest={requestService}
       requesting={requesting}

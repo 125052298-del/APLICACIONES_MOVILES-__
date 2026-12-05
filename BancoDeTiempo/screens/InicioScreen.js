@@ -8,6 +8,7 @@ export default function InicioScreen({
   courses = [],
   onNavigate,
   onRequest,
+  onViewCourseDetails,
   requesting = false,
   feedback,
 }) {
@@ -77,7 +78,11 @@ export default function InicioScreen({
         </Row>
       </Card>
       {courses.slice(0, 2).map((course) => (
-        <CourseCard key={course.id} course={course} />
+        <CourseCard
+          key={course.id}
+          course={course}
+          onViewDetails={onViewCourseDetails}
+        />
       ))}
       <Row style={{ marginVertical: 8 }}>
         <T bold size={18}>
