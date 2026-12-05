@@ -17,7 +17,7 @@ export default function DetalleCursoScreen({
 
   return (
     <Page>
-      <Btn outline color={C.blue} onPress={onBack}>Volver a cursos</Btn>
+      <Btn outline color={C.blue} onPress={onBack}>Volver</Btn>
       {loading ? (
         <Card><T color={C.muted}>Cargando detalles del curso...</T></Card>
       ) : error ? (

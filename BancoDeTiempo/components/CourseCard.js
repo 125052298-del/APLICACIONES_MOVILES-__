@@ -17,8 +17,8 @@ export default function CourseCard({
     if (await onDeleteCourse(course)) setConfirmingDelete(false);
   }
 
-  return (
-    <Card>
+  const preview = (
+    <>
       {course.imageUrl && !imageError ? (
         <Image
           source={{ uri: course.imageUrl }}
@@ -47,6 +47,28 @@ export default function CourseCard({
           <Ionicons name="school-outline" size={38} color={C.blue} />
         </View>
       )}
+      <T size={17} bold style={{ marginTop: 4 }}>
+        {course.title}
+      </T>
+      <T size={13} color={C.muted} style={{ marginTop: 5 }}>
+        {course.description}
+      </T>
+      <Row style={{ marginTop: 10 }}>
+        <T size={12} color={C.blue}>
+          {course.durationHours} h · {course.level}
+        </T>
+        <T size={12} color={C.muted}>
+          {course.modality}
+        </T>
+      </Row>
+      <T size={12} color={C.muted} style={{ marginTop: 5 }}>
+        Instructor: {course.instructor}
+      </T>
+    </>
+  );
+
+  return (
+    <Card>
       <Row>
         <T size={12} bold color={C.green} style={{ flex: 1 }}>
           {course.category}
@@ -70,23 +92,20 @@ export default function CourseCard({
           </TouchableOpacity>
         ) : null}
       </Row>
-      <T size={17} bold style={{ marginTop: 4 }}>
-        {course.title}
-      </T>
-      <T size={13} color={C.muted} style={{ marginTop: 5 }}>
-        {course.description}
-      </T>
-      <Row style={{ marginTop: 10 }}>
-        <T size={12} color={C.blue}>
-          {course.durationHours} h · {course.level}
-        </T>
-        <T size={12} color={C.muted}>
-          {course.modality}
-        </T>
-      </Row>
-      <T size={12} color={C.muted} style={{ marginTop: 5 }}>
-        Instructor: {course.instructor}
-      </T>
+      {onViewDetails ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Ver detalles de ${course.title}`}
+          accessibilityHint="Abre la información completa del curso."
+          activeOpacity={0.75}
+          onPress={() => onViewDetails(course)}
+          style={{ marginTop: 8 }}
+        >
+          {preview}
+        </TouchableOpacity>
+      ) : (
+        preview
+      )}
       {onViewDetails ? (
         <Btn
           outline

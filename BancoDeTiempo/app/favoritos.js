@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import FavoritosScreen from '../screens/FavoritosScreen';
 import { useAuth } from '../contexts/AuthContext';
+import { goBackOrReplace } from '../utils/navigation';
 import {
   getFavoriteCourses,
   toggleCourseFavorite,
@@ -43,7 +44,7 @@ export default function FavoritosRoute() {
       user={user}
       courses={courses}
       feedback={feedback}
-      onBack={() => router.replace('/cursos')}
+      onBack={() => goBackOrReplace(router, '/cursos')}
       onLogin={() => router.push('/login')}
       onBrowseCourses={() => router.replace('/cursos')}
       onToggleFavorite={removeFavorite}

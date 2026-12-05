@@ -10,7 +10,7 @@ export default function CategoriasScreen({
 }) {
   return (
     <Page>
-      <Btn outline color={C.blue} onPress={onBack}>Volver a cursos</Btn>
+      <Btn outline color={C.blue} onPress={onBack}>Volver</Btn>
       <T bold size={23}>Categorías de cursos</T>
       <T color={C.muted} style={{ marginTop: 4, marginBottom: 12 }}>
         Elige un tema para ver los cursos disponibles.

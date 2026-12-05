@@ -14,7 +14,7 @@ export default function FavoritosScreen({
 }) {
   return (
     <Page>
-      <Btn outline color={C.blue} onPress={onBack}>Volver a cursos</Btn>
+      <Btn outline color={C.blue} onPress={onBack}>Volver</Btn>
       <T bold size={23}>Mis cursos favoritos</T>
       <T color={C.muted} style={{ marginTop: 4, marginBottom: 12 }}>
         Aquí aparecen los cursos que guardaste para volver a ellos después.

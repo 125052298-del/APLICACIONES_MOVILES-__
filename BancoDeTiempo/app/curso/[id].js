@@ -3,6 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import DetalleCursoScreen from '../../screens/DetalleCursoScreen';
 import { useAuth } from '../../contexts/AuthContext';
+import { goBackOrReplace } from '../../utils/navigation';
 import { getCourseById, toggleCourseFavorite } from '../../services/database';
 
 function parseCourseId(value) {
@@ -72,7 +73,7 @@ export default function DetalleCursoRoute() {
       loading={loading}
       error={error}
       feedback={feedback}
-      onBack={() => router.replace('/cursos')}
+      onBack={() => goBackOrReplace(router, '/cursos')}
       onLogin={() => router.push('/login')}
       onToggleFavorite={toggleFavorite}
     />

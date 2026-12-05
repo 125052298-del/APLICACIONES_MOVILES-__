@@ -49,7 +49,7 @@ Los cursos nuevos guardan el identificador de su creador en `courses.created_by`
 - Confirmación de sesiones y transferencia de créditos al tutor.
 - Perfil, saldo y sesión persistidos localmente.
 - Dieciséis cursos iniciales con imágenes, organizados por categorías, con búsqueda y favoritos.
-- Detalle de cada curso disponible desde inicio, el catálogo y favoritos. El perfil muestra los cursos favoritos y los publicados por la cuenta; los cursos agregados quedan visibles para las cuentas de la misma instalación.
+- Detalle de cada curso disponible al pulsar su tarjeta desde inicio, el catálogo, favoritos o el perfil. El botón de regreso conserva la pantalla de origen y usa el catálogo como alternativa al abrir un enlace directo. El perfil muestra los cursos favoritos y publicados por la cuenta, permite abrir sus detalles y eliminar únicamente los propios; los cursos agregados quedan visibles para las cuentas de la misma instalación.
 - Acceso de administrador disponible desde la pantalla inicial: permite crear el primer administrador si no existe o iniciar sesión con las credenciales del administrador existente.
 - Panel administrador para agregar categorías y cursos sin títulos duplicados, revisar y filtrar cursos propios y de la comunidad, y borrar únicamente los cursos propios. Permite elegir una foto del dispositivo o pegar una URL HTTPS.
 - Navegación inferior con Expo Router.

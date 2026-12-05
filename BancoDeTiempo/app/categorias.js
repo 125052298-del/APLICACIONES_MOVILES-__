@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import CategoriasScreen from '../screens/CategoriasScreen';
+import { goBackOrReplace } from '../utils/navigation';
 import { getCourseCategories } from '../services/database';
 
 export default function CategoriasRoute() {
@@ -26,7 +27,7 @@ export default function CategoriasRoute() {
     <CategoriasScreen
       categories={categories}
       error={error}
-      onBack={() => router.replace('/cursos')}
+      onBack={() => goBackOrReplace(router, '/cursos')}
       onSelect={selectCategory}
       onBrowseCourses={() => router.push('/cursos')}
     />
