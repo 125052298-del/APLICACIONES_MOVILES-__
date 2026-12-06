@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import PublicarScreen from '../../screens/PublicarScreen';
 import { useAuth } from '../../contexts/AuthContext';
@@ -17,10 +17,12 @@ export default function PublicarRoute() {
 
 function PublicarContent() {
   const db = useSQLiteContext();
+  const router = useRouter();
   const { user } = useAuth();
   const [categories, setCategories] = useState([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
+  const [createdServiceId, setCreatedServiceId] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -32,15 +34,17 @@ function PublicarContent() {
 
   async function publish(service) {
     setMessage(null);
+    setCreatedServiceId(null);
     if (!user) {
       setMessage({ type: 'error', text: 'Inicia sesión desde Perfil para publicar.' });
       return;
     }
     setBusy(true);
     try {
-      await addService(db, user.id, service);
+      setCreatedServiceId(await addService(db, user.id, service));
       setMessage({ type: 'success', text: 'Servicio publicado correctamente.' });
     } catch (error) {
+      setCreatedServiceId(null);
       setMessage({ type: 'error', text: error.message });
     } finally {
       setBusy(false);
@@ -51,6 +55,10 @@ function PublicarContent() {
     <PublicarScreen
       categories={categories}
       onSubmit={publish}
+      createdServiceId={createdServiceId}
+      onConfigureAvailability={(serviceId) =>
+        router.push(`/publicar-paso2?serviceId=${serviceId}`)
+      }
       busy={busy}
       message={message}
     />

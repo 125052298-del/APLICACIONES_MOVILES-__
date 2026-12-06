@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Card, C, Page, T } from '../components/UI';
+import { Btn, Card, C, Input, Page, T } from '../components/UI';
 
 export default function DetalleCursoScreen({
   course,
@@ -9,9 +9,17 @@ export default function DetalleCursoScreen({
   loading,
   error,
   feedback,
+  comments = [],
+  commentsLoading = false,
+  commentText = '',
+  commentBusy = false,
+  ratingBusy = false,
   onBack,
   onLogin,
   onToggleFavorite,
+  onChangeComment,
+  onSubmitComment,
+  onRate,
 }) {
   const [imageError, setImageError] = useState(false);
 
@@ -66,6 +74,94 @@ export default function DetalleCursoScreen({
             <T style={{ marginTop: 8 }}>Duración: {course.durationHours} horas</T>
             <T style={{ marginTop: 8 }}>Nivel: {course.level}</T>
             <T style={{ marginTop: 8 }}>Modalidad: {course.modality}</T>
+            <T bold style={{ marginTop: 16 }}>Calificación del curso</T>
+            <T color={C.muted} style={{ marginTop: 5 }}>
+              {course.ratingCount
+                ? `${Number(course.averageRating).toFixed(1)} / 5 · ${course.ratingCount} ${
+                    course.ratingCount === 1 ? 'calificación' : 'calificaciones'
+                  }`
+                : 'Este curso todavía no tiene calificaciones.'}
+            </T>
+            {user ? (
+              <>
+                <T size={12} color={C.muted} style={{ marginTop: 10 }}>
+                  {ratingBusy
+                    ? 'Guardando tu calificación...'
+                    : course.userRating
+                      ? `Tu calificación: ${course.userRating} / 5`
+                      : 'Selecciona de 1 a 5 estrellas'}
+                </T>
+                <View style={{ flexDirection: 'row', marginTop: 4 }}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <TouchableOpacity
+                      key={star}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Calificar con ${star} estrellas`}
+                      onPress={() => onRate(star)}
+                      disabled={ratingBusy}
+                      style={{ padding: 5 }}
+                    >
+                      <Ionicons
+                        name={star <= Number(course.userRating || 0) ? 'star' : 'star-outline'}
+                        size={28}
+                        color={star <= Number(course.userRating || 0) ? '#e6a000' : C.muted}
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            ) : (
+              <Btn outline color={C.blue} onPress={onLogin} style={{ marginTop: 10 }}>
+                Inicia sesión para calificar
+              </Btn>
+            )}
+          </Card>
+          <Card>
+            <T bold size={17}>Comentarios de la comunidad ({comments.length})</T>
+            {commentsLoading ? (
+              <T color={C.muted} style={{ marginTop: 10 }}>Cargando comentarios...</T>
+            ) : comments.length ? (
+              comments.map((comment) => (
+                <View
+                  key={comment.id}
+                  style={{
+                    borderTopWidth: 1,
+                    borderTopColor: '#e7ebf1',
+                    marginTop: 12,
+                    paddingTop: 12,
+                  }}
+                >
+                  <T size={13} bold color={C.blue}>{comment.authorName}</T>
+                  <T size={14} style={{ marginTop: 5 }}>{comment.body}</T>
+                </View>
+              ))
+            ) : (
+              <T color={C.muted} style={{ marginTop: 10 }}>
+                Todavía no hay comentarios. Sé la primera persona en compartir su opinión.
+              </T>
+            )}
+            {user ? (
+              <>
+                <T bold size={14} style={{ marginTop: 16 }}>Agregar un comentario</T>
+                <Input
+                  placeholder="Comparte tu opinión sobre este curso"
+                  value={commentText}
+                  onChangeText={onChangeComment}
+                  multiline
+                  maxLength={1000}
+                />
+                <Btn
+                  onPress={onSubmitComment}
+                  disabled={commentBusy || !commentText.trim()}
+                >
+                  {commentBusy ? 'Publicando...' : 'Publicar comentario'}
+                </Btn>
+              </>
+            ) : (
+              <Btn outline color={C.blue} onPress={onLogin} style={{ marginTop: 12 }}>
+                Inicia sesión para comentar
+              </Btn>
+            )}
           </Card>
           {feedback ? (
             <Card>

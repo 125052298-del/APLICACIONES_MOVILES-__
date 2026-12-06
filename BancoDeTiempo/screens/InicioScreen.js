@@ -1,6 +1,5 @@
 import React from 'react';
 import { Page, T, Card, Btn, Row, Service, C } from '../components/UI';
-import CourseCard from '../components/CourseCard';
 
 export default function InicioScreen({
   user,
@@ -8,7 +7,6 @@ export default function InicioScreen({
   courses = [],
   onNavigate,
   onRequest,
-  onViewCourseDetails,
   requesting = false,
   feedback,
 }) {
@@ -77,13 +75,6 @@ export default function InicioScreen({
           </Btn>
         </Row>
       </Card>
-      {courses.slice(0, 2).map((course) => (
-        <CourseCard
-          key={course.id}
-          course={course}
-          onViewDetails={onViewCourseDetails}
-        />
-      ))}
       <Row style={{ marginVertical: 8 }}>
         <T bold size={18}>
           Servicios disponibles
@@ -97,8 +88,9 @@ export default function InicioScreen({
           <Service
             key={service.id}
             item={service}
+            actionLabel="Ver detalles"
             disabled={requesting}
-            onPress={user ? () => onRequest(service) : () => onNavigate('Perfil')}
+            onPress={() => onRequest(service)}
           />
         ))
       ) : (

@@ -4,7 +4,13 @@ import { useSQLiteContext } from 'expo-sqlite';
 import DetalleCursoScreen from '../../screens/DetalleCursoScreen';
 import { useAuth } from '../../contexts/AuthContext';
 import { goBackOrReplace } from '../../utils/navigation';
-import { getCourseById, toggleCourseFavorite } from '../../services/database';
+import {
+  addCourseComment,
+  getCourseById,
+  getCourseComments,
+  rateCourse,
+  toggleCourseFavorite,
+} from '../../services/database';
 
 function parseCourseId(value) {
   const parsed = Number(Array.isArray(value) ? value[0] : value);
@@ -21,6 +27,11 @@ export default function DetalleCursoRoute() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [commentBusy, setCommentBusy] = useState(false);
+  const [ratingBusy, setRatingBusy] = useState(false);
 
   const loadCourse = useCallback(async () => {
     setLoading(true);
@@ -43,10 +54,32 @@ export default function DetalleCursoRoute() {
     }
   }, [db, courseId, user]);
 
+  const loadComments = useCallback(async () => {
+    if (!courseId) {
+      setComments([]);
+      setCommentsLoading(false);
+      return false;
+    }
+    setCommentsLoading(true);
+    try {
+      setComments(await getCourseComments(db, courseId));
+      return true;
+    } catch (loadError) {
+      setFeedback({
+        type: 'error',
+        text: `No se pudieron cargar los comentarios: ${loadError.message}`,
+      });
+      return false;
+    } finally {
+      setCommentsLoading(false);
+    }
+  }, [db, courseId]);
+
   useFocusEffect(
     useCallback(() => {
       loadCourse();
-    }, [loadCourse]),
+      loadComments();
+    }, [loadCourse, loadComments]),
   );
 
   async function toggleFavorite() {
@@ -66,6 +99,44 @@ export default function DetalleCursoRoute() {
     }
   }
 
+  async function submitComment() {
+    if (!user || !courseId) {
+      router.push('/login');
+      return;
+    }
+    setCommentBusy(true);
+    setFeedback(null);
+    try {
+      await addCourseComment(db, user.id, courseId, commentText);
+      setCommentText('');
+      if (await loadComments()) {
+        setFeedback({ type: 'success', text: 'Tu comentario se publicó correctamente.' });
+      }
+    } catch (commentError) {
+      setFeedback({ type: 'error', text: commentError.message });
+    } finally {
+      setCommentBusy(false);
+    }
+  }
+
+  async function submitRating(rating) {
+    if (!user || !courseId) {
+      router.push('/login');
+      return;
+    }
+    setRatingBusy(true);
+    setFeedback(null);
+    try {
+      await rateCourse(db, user.id, courseId, rating);
+      await loadCourse();
+      setFeedback({ type: 'success', text: 'Tu calificación se guardó correctamente.' });
+    } catch (ratingError) {
+      setFeedback({ type: 'error', text: ratingError.message });
+    } finally {
+      setRatingBusy(false);
+    }
+  }
+
   return (
     <DetalleCursoScreen
       course={course}
@@ -73,9 +144,17 @@ export default function DetalleCursoRoute() {
       loading={loading}
       error={error}
       feedback={feedback}
+      comments={comments}
+      commentsLoading={commentsLoading}
+      commentText={commentText}
+      commentBusy={commentBusy}
+      ratingBusy={ratingBusy}
       onBack={() => goBackOrReplace(router, '/cursos')}
       onLogin={() => router.push('/login')}
       onToggleFavorite={toggleFavorite}
+      onChangeComment={setCommentText}
+      onSubmitComment={submitComment}
+      onRate={submitRating}
     />
   );
 }

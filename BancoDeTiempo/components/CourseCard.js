@@ -53,6 +53,11 @@ export default function CourseCard({
       <T size={13} color={C.muted} style={{ marginTop: 5 }}>
         {course.description}
       </T>
+      {course.ratingCount > 0 ? (
+        <T size={12} color="#a56b00" style={{ marginTop: 6 }}>
+          ★ {Number(course.averageRating).toFixed(1)} ({course.ratingCount})
+        </T>
+      ) : null}
       <Row style={{ marginTop: 10 }}>
         <T size={12} color={C.blue}>
           {course.durationHours} h · {course.level}

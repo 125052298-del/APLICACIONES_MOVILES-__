@@ -1,82 +1,74 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Page, T, Card, Row, Chips, C } from '../components/UI';
-export default function MetricasScreen() {
-  const bars = [26, 39, 31, 49, 44, 65, 55];
+import { Page, T, Card, Row, Btn, C } from '../components/UI';
+
+export default function MetricasScreen({ metrics, loading = false, feedback, onBack }) {
+  const demand = metrics?.demand ?? [];
+  const maxDemand = Math.max(1, ...demand.map((item) => item.requestCount));
+
   return (
-    <Page admin tab="Métricas">
-      <T color={C.purple} bold size={12}>
-        PANEL ADMIN · TIEMPO REAL
-      </T>
-      <T size={24} bold>
-        Métricas de la Comunidad
-      </T>
-      <Chips
-        items={['7 días', '30 días', '6 meses']}
-        selected={1}
-        color={C.purple}
-      />
-      <Card>
-        <Row>
-          <T bold>Horas Intercambiadas / mes</T>
-          <T color={C.purple}>+18%</T>
-        </Row>
-        <View
-          style={{
-            height: 150,
-            flexDirection: 'row',
-            alignItems: 'flex-end',
-            justifyContent: 'space-around',
-            marginTop: 15,
-          }}
-        >
-          {bars.map((n, i) => (
-            <View
-              key={i}
-              style={{
-                width: '11%',
-                height: n * 2,
-                backgroundColor: i === 5 ? C.purple : '#c7d0fa',
-                borderRadius: 9,
-              }}
-            />
-          ))}
-        </View>
-        <Row>
-          {['E', 'F', 'M', 'A', 'M', 'J', 'J'].map((x, i) => (
-            <T key={i} size={11} color={C.muted}>
-              {x}
+    <Page>
+      <Btn outline color={C.purple} onPress={onBack}>Volver al panel</Btn>
+      <T color={C.purple} bold size={12}>PANEL ADMIN · DATOS LOCALES</T>
+      <T size={24} bold>Métricas de la comunidad</T>
+      {feedback ? <Card><T color="#b42318">{feedback}</T></Card> : null}
+      {loading ? (
+        <Card><T color={C.muted}>Calculando métricas...</T></Card>
+      ) : metrics ? (
+        <>
+          <Card>
+            <Row>
+              <Metric value={metrics.summary.activeUsers} label="Usuarios activos" />
+              <Metric value={metrics.summary.activeServices} label="Servicios activos" />
+            </Row>
+            <Row style={{ marginTop: 16 }}>
+              <Metric value={metrics.summary.activeCourses} label="Cursos activos" />
+              <Metric value={metrics.summary.totalRequests} label="Solicitudes" />
+            </Row>
+          </Card>
+          <Card>
+            <T bold size={17}>Intercambios completados</T>
+            <T size={29} bold color={C.purple} style={{ marginTop: 6 }}>
+              {metrics.summary.completedRequests}
             </T>
-          ))}
-        </Row>
-        <T
-          size={12}
-          color={C.muted}
-          style={{ textAlign: 'center', marginTop: 8 }}
-        >
-          Junio: 812 h · récord del semestre
-        </T>
-      </Card>
-      <Card>
-        <T bold size={17}>
-          Demanda por categoría
-        </T>
-        <Row style={{ marginVertical: 20 }}>
-          <T size={35} color={C.purple} bold>
-            62%
-          </T>
-          <View>
-            <T>🟣 Idiomas · 34%</T>
-            <T>🔵 Tecnología · 28%</T>
-            <T>🟢 Asesorías · 22%</T>
-          </View>
-        </Row>
-      </Card>
-      <Card style={{ backgroundColor: C.blue }}>
-        <T color="white">
-          La demanda de Idiomas creció 12%. Sugiere abrir 2 categorías nuevas.
-        </T>
-      </Card>
+            <T color={C.muted}>
+              {metrics.summary.exchangedHours} horas de servicio intercambiadas
+            </T>
+          </Card>
+          <Card>
+            <T bold size={17}>Solicitudes por categoría</T>
+            {demand.length ? demand.map((item) => (
+              <View key={item.category} style={{ marginTop: 12 }}>
+                <Row>
+                  <T>{item.category}</T>
+                  <T bold color={C.purple}>{item.requestCount}</T>
+                </Row>
+                <View style={{ height: 8, backgroundColor: '#eceefb', borderRadius: 4, marginTop: 5 }}>
+                  <View
+                    style={{
+                      width: `${Math.max(3, (item.requestCount / maxDemand) * 100)}%`,
+                      height: 8,
+                      backgroundColor: C.purple,
+                      borderRadius: 4,
+                    }}
+                  />
+                </View>
+              </View>
+            )) : <T color={C.muted}>No hay categorías registradas.</T>}
+          </Card>
+        </>
+      ) : !feedback ? (
+        <Card><T color={C.muted}>No hay métricas disponibles.</T></Card>
+      ) : null}
     </Page>
+  );
+}
+
+function Metric({ value, label }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <T size={26} bold color={C.purple}>{value ?? 0}</T>
+      <T size={12} color={C.muted}>{label}</T>
+    </View>
   );
 }

@@ -3,19 +3,25 @@ import AgregarHabilidadScreen from './AgregarHabilidadScreen';
 import AjustesPerfilScreen from './AjustesPerfilScreen';
 import CatalogoScreen from './CatalogoScreen';
 import CalificarServicioScreen from './CalificarServicioScreen';
+import CategoriasScreen from './CategoriasScreen';
 import ChatScreen from './ChatScreen';
+import CursosScreen from './CursosScreen';
 import DetalleInvitadoScreen from './DetalleInvitadoScreen';
+import DetalleCursoScreen from './DetalleCursoScreen';
 import DetalleUsuarioScreen from './DetalleUsuarioScreen';
+import FavoritosScreen from './FavoritosScreen';
 import GestionScreen from './GestionScreen';
 import InicioScreen from './InicioScreen';
 import IntercambiosScreen from './IntercambiosScreen';
 import InvitadoScreen from './InvitadoScreen';
+import InterfacesMenuScreen from './InterfacesMenuScreen';
 import LoginScreen from './LoginScreen';
 import MetricasScreen from './MetricasScreen';
 import MonederoScreen from './MonederoScreen';
 import NotificacionesScreen from './NotificacionesScreen';
 import PerfilScreen from './PerfilScreen';
 import PublicarScreen from './PublicarScreen';
+import PublicarCursoScreen from './PublicarCursoScreen';
 import PublicarPaso2Screen from './PublicarPaso2Screen';
 import RecuperarPasswordScreen from './RecuperarPasswordScreen';
 import ReportesScreen from './ReportesScreen';
@@ -47,6 +53,7 @@ export const interfaceGroups = [
       { name: 'Ajustes de cuenta', Screen: AjustesPerfilScreen },
       { name: 'Notificaciones', Screen: NotificacionesScreen },
       { name: 'Publicar servicio', Screen: PublicarScreen },
+      { name: 'Publicar curso', Screen: PublicarCursoScreen },
       { name: 'Horario y confirmación', Screen: PublicarPaso2Screen },
     ],
   },
@@ -54,9 +61,25 @@ export const interfaceGroups = [
     title: 'Administración',
     items: [
       { name: 'Panel de administración', Screen: AdminScreen },
+      { name: 'Perfil de administrador', Screen: PerfilScreen, previewRole: 'ADMIN' },
       { name: 'Gestión de usuarios', Screen: GestionScreen },
       { name: 'Métricas', Screen: MetricasScreen },
       { name: 'Reportes', Screen: ReportesScreen },
+    ],
+  },
+  {
+    title: 'Catálogo de cursos',
+    items: [
+      { name: 'Categorías de cursos', Screen: CategoriasScreen },
+      { name: 'Cursos', Screen: CursosScreen },
+      { name: 'Detalle de curso', Screen: DetalleCursoScreen },
+      { name: 'Cursos favoritos', Screen: FavoritosScreen },
+    ],
+  },
+  {
+    title: 'Herramientas',
+    items: [
+      { name: 'Menú de interfaces', Screen: InterfacesMenuScreen },
     ],
   },
 ];

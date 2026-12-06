@@ -4,6 +4,8 @@ import { Page, T, Card, Btn, Chips, Input, C } from '../components/UI';
 export default function PublicarScreen({
   categories = [],
   onSubmit,
+  onConfigureAvailability,
+  createdServiceId,
   busy,
   message,
 }) {
@@ -98,6 +100,15 @@ export default function PublicarScreen({
         >
           {busy ? 'Publicando...' : 'Publicar servicio'}
         </Btn>
+        {createdServiceId ? (
+          <Btn
+            outline
+            color={C.blue}
+            onPress={() => onConfigureAvailability(createdServiceId)}
+          >
+            Configurar horario y disponibilidad
+          </Btn>
+        ) : null}
       </Card>
     </Page>
   );

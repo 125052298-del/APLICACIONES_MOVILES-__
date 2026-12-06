@@ -89,6 +89,7 @@ export default function LoginRoute() {
     <LoginScreen
       onSubmit={submit}
       onGuest={() => router.replace('/(tabs)')}
+      onForgotPassword={() => router.push('/recuperar-password')}
       busy={busy}
       error={error}
       canRegisterAdmin={canRegisterAdmin}

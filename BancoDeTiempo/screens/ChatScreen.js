@@ -1,34 +1,77 @@
 import React from 'react';
 import { Page, T, Card, Btn, Row, Heading, C, Input } from '../components/UI';
 
-export default function ChatScreen() {
+export default function ChatScreen({
+  request,
+  messages = [],
+  currentUserId,
+  body = '',
+  busy = false,
+  loading = false,
+  feedback,
+  onBack,
+  onChangeBody,
+  onSend,
+}) {
   return (
     <Page>
-      <Heading right="💬">Chat con Pablo R.</Heading>
-      <T color={C.muted} style={{ marginBottom: 12, textAlign: 'center' }}>
-        Intercambio: Guitarra para principiantes (3 Créditos en Reserva)
-      </T>
-
-      <Card style={{ backgroundColor: '#f8f9fa' }}>
-        {/* Mensaje de otro usuario */}
-        <Card style={{ alignSelf: 'flex-start', maxWidth: '80%', backgroundColor: '#ffffff' }}>
-          <T bold>Pablo R.</T>
-          <T>¡Hola! Confirmada la sesión para el Jueves a las 16:00 en la biblioteca.</T>
-          <T color={C.muted} style={{ fontSize: 10, textAlign: 'right' }}>16:30</T>
+      <Btn outline color={C.blue} onPress={onBack}>Volver</Btn>
+      <Heading right="Chat">Intercambio</Heading>
+      {request ? (
+        <T color={C.muted} style={{ marginBottom: 12, textAlign: 'center' }}>
+          {request.serviceTitle} · conversación con {request.counterpart}
+        </T>
+      ) : null}
+      {feedback ? (
+        <Card>
+          <T color={feedback.type === 'error' ? '#b42318' : C.green}>
+            {feedback.text}
+          </T>
         </Card>
-
-        {/* Mensaje propio */}
-        <Card style={{ alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: '#e3f2fd' }}>
-          <T bold color="#0d47a1">Tú</T>
-          <T>Perfecto Pablo, ahí nos vemos. Lllevaré mi propia guitarra.</T>
-          <T color={C.muted} style={{ fontSize: 10, textAlign: 'right' }}>16:32</T>
+      ) : null}
+      {loading ? (
+        <Card><T color={C.muted}>Cargando conversación...</T></Card>
+      ) : request && messages.length ? messages.map((message) => {
+        const ownMessage = message.senderId === currentUserId;
+        return (
+          <Card
+            key={message.id}
+            style={{
+              alignSelf: ownMessage ? 'flex-end' : 'flex-start',
+              maxWidth: '90%',
+              backgroundColor: ownMessage ? '#e3f2fd' : 'white',
+            }}
+          >
+            <T bold color={ownMessage ? '#0d47a1' : C.blue}>
+              {ownMessage ? 'Tú' : message.senderName}
+            </T>
+            <T style={{ marginTop: 4 }}>{message.body}</T>
+            <T color={C.muted} size={10} style={{ textAlign: 'right', marginTop: 4 }}>
+              {new Date(`${message.createdAt}Z`).toLocaleString()}
+            </T>
+          </Card>
+        );
+      }      ) : request && !loading ? (
+        <Card>
+          <T color={C.muted}>Aún no hay mensajes en este intercambio.</T>
         </Card>
-      </Card>
-
-      {/* Input de envío */}
+      ) : null}
       <Row style={{ marginTop: 8 }}>
-        <Input placeholder="Escribe un mensaje..." style={{ flex: 1, marginRight: 8 }} />
-        <Btn style={{ width: 80 }}>Enviar</Btn>
+        <Input
+          placeholder="Escribe un mensaje..."
+          value={body}
+          onChangeText={onChangeBody}
+          style={{ flex: 1, marginRight: 8 }}
+          maxLength={1000}
+          editable={!loading && !busy && Boolean(request)}
+        />
+        <Btn
+          style={{ width: 80 }}
+          onPress={onSend}
+          disabled={loading || busy || !request || !body.trim()}
+        >
+          {busy ? 'Enviando...' : 'Enviar'}
+        </Btn>
       </Row>
     </Page>
   );

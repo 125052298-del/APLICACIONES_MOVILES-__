@@ -10,6 +10,7 @@ const MODALITIES = ['En Línea', 'Presencial'];
 export default function AdminScreen({
   categories = [],
   courses = [],
+  loadingContent = false,
   currentUserId,
   busy,
   message,
@@ -61,7 +62,6 @@ export default function AdminScreen({
         .includes(courseQuery.trim().toLowerCase());
     return matchesScope && matchesText;
   });
-
   async function submitCategory() {
     if (await onAddCategory(categoryName)) setCategoryName('');
   }
@@ -111,7 +111,7 @@ export default function AdminScreen({
       <Btn outline color={C.blue} onPress={onBack}>Volver al perfil</Btn>
       <T bold size={23}>Panel administrativo</T>
       <T color={C.muted} style={{ marginTop: 4, marginBottom: 12 }}>
-        Administra categorías y cursos de la comunidad. Puedes eliminar únicamente los cursos que publicaste.
+        Administra las cuentas, categorías y cursos de la comunidad.
       </T>
       <Row>
         <Btn outline color={C.blue} style={{ flex: 1 }} onPress={() => onNavigate('Cursos')}>
@@ -119,6 +119,17 @@ export default function AdminScreen({
         </Btn>
         <Btn outline color={C.blue} style={{ flex: 1, marginLeft: 8 }} onPress={onBack}>
           Mi perfil
+        </Btn>
+      </Row>
+      <Btn outline color={C.blue} onPress={() => onNavigate('Usuarios')}>
+        Gestionar usuarios
+      </Btn>
+      <Row>
+        <Btn outline color={C.purple} style={{ flex: 1 }} onPress={() => onNavigate('Métricas')}>
+          Métricas
+        </Btn>
+        <Btn outline color={C.purple} style={{ flex: 1, marginLeft: 8 }} onPress={() => onNavigate('Reportes')}>
+          Reportes
         </Btn>
       </Row>
       {message ? (
@@ -150,12 +161,18 @@ export default function AdminScreen({
           maxLength={100}
         />
         <T bold>Categoría</T>
-        <Chips
-          items={categories.map((category) => category.name)}
-          selected={selectedCategory}
-          onSelect={(index) => setCategoryId(categories[index].id)}
-          color={C.blue}
-        />
+        {loadingContent ? (
+          <T color={C.muted}>Cargando categorías...</T>
+        ) : categories.length ? (
+          <Chips
+            items={categories.map((category) => category.name)}
+            selected={selectedCategory}
+            onSelect={(index) => setCategoryId(categories[index].id)}
+            color={C.blue}
+          />
+        ) : (
+          <T color={C.muted}>No hay categorías disponibles.</T>
+        )}
         <T bold>Descripción</T>
         <Input
           placeholder="¿Qué aprenderá el estudiante?"
@@ -263,7 +280,9 @@ export default function AdminScreen({
         color={C.blue}
         onSelect={(index) => setCourseScope(courseScopes[index].value)}
       />
-      {visibleCourses.length ? (
+      {loadingContent ? (
+        <Card><T color={C.muted}>Cargando catálogo...</T></Card>
+      ) : visibleCourses.length ? (
         visibleCourses.map((course) => {
           const isOwned = course.createdBy === currentUserId;
           return (
@@ -289,6 +308,7 @@ export default function AdminScreen({
           <T color={C.muted}>No hay cursos que coincidan con el filtro o la búsqueda.</T>
         </Card>
       )}
+
     </Page>
   );
 }

@@ -6,9 +6,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { Page, T, Card } from '../components/UI';
 import { ADMIN_ROLE, getRoleHomeRoute } from '../utils/roles';
 import {
+  adminDeleteCourse,
   addCategory,
   addCourse,
-  deleteCourse,
   getCategories,
   getCourses,
 } from '../services/database';
@@ -19,17 +19,23 @@ export default function AdminRoute() {
   const { user, ready } = useAuth();
   const [categories, setCategories] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [loadingContent, setLoadingContent] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
 
   const loadContent = useCallback(async () => {
     if (!user || user.role !== ADMIN_ROLE) return;
-    const [availableCategories, availableCourses] = await Promise.all([
-      getCategories(db),
-      getCourses(db, user.id),
-    ]);
-    setCategories(availableCategories);
-    setCourses(availableCourses);
+    setLoadingContent(true);
+    try {
+      const [availableCategories, availableCourses] = await Promise.all([
+        getCategories(db),
+        getCourses(db, user.id),
+      ]);
+      setCategories(availableCategories);
+      setCourses(availableCourses);
+    } finally {
+      setLoadingContent(false);
+    }
   }, [db, user]);
 
   useFocusEffect(
@@ -76,9 +82,9 @@ export default function AdminRoute() {
     setBusy(true);
     setMessage(null);
     try {
-      await deleteCourse(db, user.id, course.id);
+      await adminDeleteCourse(db, user.id, course.id);
       await loadContent();
-      setMessage({ type: 'success', text: 'Tu curso se eliminó del catálogo.' });
+      setMessage({ type: 'success', text: 'El curso se eliminó del catálogo.' });
       return true;
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
@@ -102,12 +108,16 @@ export default function AdminRoute() {
     <AdminScreen
       categories={categories}
       courses={courses}
+      loadingContent={loadingContent}
       currentUserId={user.id}
       busy={busy}
       message={message}
       onBack={() => router.replace('/(tabs)/perfil')}
       onNavigate={(label) => {
         if (label === 'Cursos') router.push('/cursos');
+        if (label === 'Usuarios') router.push('/gestion');
+        if (label === 'Métricas') router.push('/metricas');
+        if (label === 'Reportes') router.push('/reportes');
       }}
       onAddCategory={createCategory}
       onAddCourse={createCourse}

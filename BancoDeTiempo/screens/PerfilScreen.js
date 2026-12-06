@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Page, T, Card, Btn, Row, C } from '../components/UI';
 import CourseCard from '../components/CourseCard';
 import { USER_ROLE } from '../utils/roles';
@@ -7,11 +7,17 @@ export default function PerfilScreen({
   user,
   favoriteCourses = [],
   ownedCourses = [],
+  ownedServices = [],
   courseFeedback,
   deletingCourse = false,
+  deletingService = false,
   onNavigate,
+  onOpenWallet,
+  onOpenNotifications,
+  onOpenSettings,
   onToggleFavorite,
   onDeleteOwnCourse,
+  onDeleteService,
   onViewCourseDetails,
   onLogin,
   onLogout,
@@ -48,6 +54,44 @@ export default function PerfilScreen({
             </T>
           </Card>
           {user.role === USER_ROLE ? (
+            <Row>
+                <Btn outline color={C.blue} style={{ flex: 1 }} onPress={onOpenWallet}>
+                  Mi monedero
+                </Btn>
+                <Btn
+                  outline
+                  color={C.blue}
+                  style={{ flex: 1, marginLeft: 8 }}
+                  onPress={onOpenNotifications}
+                >
+                  Actividad
+                </Btn>
+            </Row>
+          ) : null}
+          {user.role === USER_ROLE ? (
+            <Row>
+              <Btn
+                outline
+                color={C.blue}
+                style={{ flex: 1 }}
+                onPress={() => onNavigate('Habilidades')}
+              >
+                Mis habilidades
+              </Btn>
+              <Btn
+                outline
+                color={C.blue}
+                style={{ flex: 1, marginLeft: 8 }}
+                onPress={() => onNavigate('Horario')}
+              >
+                Horario de servicios
+              </Btn>
+            </Row>
+          ) : null}
+          <Btn outline color={C.blue} onPress={onOpenSettings}>
+            Ajustes de cuenta
+          </Btn>
+          {user.role === USER_ROLE ? (
             <Btn outline color={C.blue} onPress={() => onNavigate('Publicar')}>
               Publicar un servicio
             </Btn>
@@ -55,6 +99,11 @@ export default function PerfilScreen({
           <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
             Explorar cursos
           </Btn>
+          {user.role === USER_ROLE ? (
+            <Btn outline color={C.blue} onPress={() => onNavigate('Publicar curso')}>
+              Publicar un curso
+            </Btn>
+          ) : null}
           <Btn outline color="#d94b67" onPress={() => onNavigate('Favoritos')}>
             Mis cursos favoritos
           </Btn>
@@ -106,6 +155,31 @@ export default function PerfilScreen({
               <T color={C.muted}>Aún no has publicado cursos.</T>
             </Card>
           )}
+          {user.role === USER_ROLE ? (
+            <>
+              <Row style={{ marginTop: 10, marginBottom: 8 }}>
+                <T bold size={18}>Mis servicios publicados</T>
+                <T size={12} color={C.muted}>{ownedServices.length}</T>
+              </Row>
+              {ownedServices.length ? (
+                ownedServices.map((service) => (
+                  <OwnedServiceCard
+                    key={service.id}
+                    service={service}
+                    onDelete={onDeleteService}
+                    deleting={deletingService}
+                  />
+                ))
+              ) : (
+                <Card>
+                  <T color={C.muted}>Aún no has publicado servicios.</T>
+                  <Btn outline color={C.blue} onPress={() => onNavigate('Publicar')}>
+                    Publicar un servicio
+                  </Btn>
+                </Card>
+              )}
+            </>
+          ) : null}
           {user.role === 'ADMIN' ? (
             <Btn color={C.blue} onPress={() => onNavigate('Admin')}>
               Panel administrativo
@@ -129,6 +203,66 @@ export default function PerfilScreen({
         </Card>
       )}
     </Page>
+  );
+}
+
+function OwnedServiceCard({ service, onDelete, deleting }) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  async function confirmDelete() {
+    if (await onDelete(service)) setConfirmingDelete(false);
+  }
+
+  return (
+    <Card>
+      <T size={12} bold color={C.green}>{service.category}</T>
+      <T size={17} bold style={{ marginTop: 5 }}>{service.title}</T>
+      <T size={13} color={C.muted} style={{ marginTop: 5 }}>{service.description}</T>
+      <T size={12} color={C.blue} style={{ marginTop: 8 }}>
+        {service.hours} h · {service.modality}
+      </T>
+      {service.location ? (
+        <T size={12} color={C.muted} style={{ marginTop: 4 }}>
+          {service.location}
+        </T>
+      ) : null}
+      {confirmingDelete ? (
+        <>
+          <T size={13} color="#b42318" style={{ marginTop: 10 }}>
+            ¿Eliminar esta publicación? Ya no aparecerá en el catálogo.
+          </T>
+          <Row style={{ marginTop: 5 }}>
+            <Btn
+              outline
+              color={C.muted}
+              style={{ flex: 1 }}
+              onPress={() => setConfirmingDelete(false)}
+              disabled={deleting}
+            >
+              Cancelar
+            </Btn>
+            <Btn
+              color="#b42318"
+              style={{ flex: 1, marginLeft: 8 }}
+              onPress={confirmDelete}
+              disabled={deleting}
+            >
+              {deleting ? 'Eliminando…' : 'Confirmar eliminación'}
+            </Btn>
+          </Row>
+        </>
+      ) : (
+        <Btn
+          outline
+          color="#b42318"
+          onPress={() => setConfirmingDelete(true)}
+          disabled={deleting}
+          style={{ marginTop: 8 }}
+        >
+          Eliminar mi publicación
+        </Btn>
+      )}
+    </Card>
   );
 }
 

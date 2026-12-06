@@ -6,7 +6,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import RoleGuard from '../../components/RoleGuard';
 import { USER_ROLE } from '../../utils/roles';
 import {
-  createRequest,
   getCourses,
   getServices,
 } from '../../services/database';
@@ -22,10 +21,9 @@ export default function HomeRoute() {
 function HomeContent() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
   const [services, setServices] = useState([]);
   const [courses, setCourses] = useState([]);
-  const [requesting, setRequesting] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
   const loadContent = useCallback(async () => {
@@ -44,26 +42,6 @@ function HomeContent() {
       );
     }, [loadContent]),
   );
-
-  async function requestService(service) {
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    setRequesting(true);
-    setFeedback(null);
-    try {
-      await createRequest(db, user.id, service.id);
-      await refreshUser();
-      await loadContent();
-      setFeedback({ type: 'success', text: 'Solicitud enviada; tus créditos quedaron reservados.' });
-      router.push('/(tabs)/intercambios');
-    } catch (error) {
-      setFeedback({ type: 'error', text: error.message });
-    } finally {
-      setRequesting(false);
-    }
-  }
 
   function navigate(label) {
     const paths = {
@@ -87,10 +65,8 @@ function HomeContent() {
       user={user}
       services={services}
       courses={courses}
-      onViewCourseDetails={(course) => router.push(`/curso/${course.id}`)}
       onNavigate={navigate}
-      onRequest={requestService}
-      requesting={requesting}
+      onRequest={(service) => router.push(`/servicio/${service.id}`)}
       feedback={feedback}
     />
   );

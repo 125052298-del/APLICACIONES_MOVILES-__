@@ -8,7 +8,9 @@ import { ADMIN_ROLE, USER_ROLE } from '../../utils/roles';
 import {
   getFavoriteCourses,
   getOwnedCourses,
+  getOwnedServices,
   deleteCourse,
+  deleteService,
   toggleCourseFavorite,
 } from '../../services/database';
 
@@ -28,23 +30,26 @@ function PerfilContent() {
     userId: null,
     favorites: [],
     owned: [],
+    services: [],
   });
   const [courseFeedbackState, setCourseFeedbackState] = useState(null);
   const [deletingCourse, setDeletingCourse] = useState(false);
+  const [deletingService, setDeletingService] = useState(false);
   const setCourseFeedback = useCallback((value) => {
     setCourseFeedbackState({ userId: user?.id ?? null, value });
   }, [user?.id]);
 
   const loadProfileCourses = useCallback(async () => {
     if (!user) {
-      setProfileCourses({ userId: null, favorites: [], owned: [] });
+      setProfileCourses({ userId: null, favorites: [], owned: [], services: [] });
       return;
     }
-    const [favorites, owned] = await Promise.all([
+    const [favorites, owned, services] = await Promise.all([
       getFavoriteCourses(db, user.id),
       getOwnedCourses(db, user.id),
+      user.role === USER_ROLE ? getOwnedServices(db, user.id) : Promise.resolve([]),
     ]);
-    setProfileCourses({ userId: user.id, favorites, owned });
+    setProfileCourses({ userId: user.id, favorites, owned, services });
     setCourseFeedback(null);
   }, [db, setCourseFeedback, user]);
 
@@ -53,7 +58,7 @@ function PerfilContent() {
       loadProfileCourses().catch((error) =>
         setCourseFeedback({
           type: 'error',
-          text: `No se pudieron cargar tus cursos: ${error.message}`,
+          text: `No se pudo cargar tu perfil: ${error.message}`,
         }),
       );
     }, [loadProfileCourses, setCourseFeedback]),
@@ -67,9 +72,12 @@ function PerfilContent() {
   function navigate(label) {
     const paths = {
       Publicar: '/(tabs)/publicar',
+      'Publicar curso': '/publicar-curso',
       Cursos: '/cursos',
       Favoritos: '/favoritos',
       Admin: '/admin',
+      Habilidades: '/agregar-habilidad',
+      Horario: '/publicar-paso2',
     };
     if (!paths[label]) return;
     if (label === 'Publicar') router.replace(paths[label]);
@@ -106,23 +114,45 @@ function PerfilContent() {
     }
   }
 
-  const courseFeedbackForUser = courseFeedbackState?.userId === user?.id
-    ? courseFeedbackState.value
+  async function removeOwnService(service) {
+    if (!user) return false;
+    setDeletingService(true);
+    try {
+      await deleteService(db, user.id, service.id);
+      await loadProfileCourses();
+      setCourseFeedback({ type: 'success', text: 'Tu publicación se eliminó del catálogo.' });
+      return true;
+    } catch (error) {
+      setCourseFeedback({ type: 'error', text: error.message });
+      return false;
+    } finally {
+      setDeletingService(false);
+    }
+  }
+
+  const courseFeedbackForUser = courseFeedbackState?.userId === (user?.id ?? null)
+    ? courseFeedbackState?.value ?? null
     : null;
   const visibleCourses = profileCourses.userId === user?.id
     ? profileCourses
-    : { favorites: [], owned: [] };
+    : { favorites: [], owned: [], services: [] };
 
   return (
     <PerfilScreen
       user={user}
       favoriteCourses={visibleCourses.favorites}
       ownedCourses={visibleCourses.owned}
+      ownedServices={visibleCourses.services}
       courseFeedback={courseFeedbackForUser}
       deletingCourse={deletingCourse}
+      deletingService={deletingService}
       onNavigate={navigate}
+      onOpenWallet={() => router.push('/monedero')}
+      onOpenNotifications={() => router.push('/notificaciones')}
+      onOpenSettings={() => router.push('/ajustes-perfil')}
       onToggleFavorite={toggleFavorite}
       onDeleteOwnCourse={removeOwnCourse}
+      onDeleteService={removeOwnService}
       onViewCourseDetails={(course) => router.push(`/curso/${course.id}`)}
       onLogin={() => router.push('/login')}
       onLogout={signOut}

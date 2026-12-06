@@ -123,13 +123,19 @@ export function Chips({ items, selected = 0, color = C.green, onSelect }) {
   );
 }
 
-export function Nav({ selected, admin = false, onNavigate }) {
-  const tabs = admin
+export function Nav({
+  selected,
+  admin = false,
+  onNavigate,
+  tabs: customTabs,
+  bottomInset = 0,
+}) {
+  const defaultTabs = admin
     ? [
         ['Panel', 'grid-outline'],
+        ['Catálogo', 'book-outline'],
         ['Usuarios', 'people-outline'],
-        ['Métricas', 'stats-chart-outline'],
-        ['Reportes', 'document-text-outline'],
+        ['Perfil', 'person-outline'],
       ]
     : [
         ['Inicio', 'home-outline'],
@@ -138,13 +144,15 @@ export function Nav({ selected, admin = false, onNavigate }) {
         ['Intercambios', 'swap-horizontal-outline'],
         ['Perfil', 'person-outline'],
       ];
+  const tabs = customTabs || defaultTabs;
 
   return (
-    <View style={s.nav}>
+    <View style={[s.nav, { paddingBottom: Math.max(12, bottomInset) }]}>
       {tabs.map(([label, icon]) => (
         <TouchableOpacity
           key={label}
           accessibilityRole="button"
+          accessibilityState={{ selected: selected === label }}
           onPress={() => onNavigate && onNavigate(label)}
           style={{ alignItems: 'center', flex: 1 }}
         >
@@ -176,7 +184,7 @@ export function Photo({ uri, height = 140 }) {
   );
 }
 
-export function Service({ item, onPress, disabled = false }) {
+export function Service({ item, onPress, actionLabel = 'Solicitar', disabled = false }) {
   return (
     <Card style={{ padding: 10, marginBottom: 12 }}>
       {item.image && <Photo uri={item.image} height={130} />}
@@ -204,7 +212,7 @@ export function Service({ item, onPress, disabled = false }) {
             style={disabled ? { opacity: 0.5 } : undefined}
           >
             <T bold size={12} color={C.blue}>
-              Solicitar
+              {actionLabel}
             </T>
           </TouchableOpacity>
         )}

@@ -5,6 +5,8 @@ export default function IntercambiosScreen({
   requests = [],
   onNavigate,
   onChangeStatus,
+  onOpenChat,
+  onRateService,
   busy,
   message,
 }) {
@@ -58,9 +60,9 @@ export default function IntercambiosScreen({
             <T color={C.muted} size={13} style={{ marginTop: 4 }}>
               Estado: {request.status}
             </T>
-            {request.sessionDate ? (
+            {request.proposedAt || request.sessionDate ? (
               <T color={C.muted} size={12}>
-                Sesión: {new Date(request.sessionDate).toLocaleString()}
+                Propuesta: {new Date(request.proposedAt || request.sessionDate).toLocaleString()}
               </T>
             ) : null}
             {request.status === 'Pendiente' && request.isReceiver ? (
@@ -89,6 +91,25 @@ export default function IntercambiosScreen({
                 disabled={busy}
               >
                 Confirmar sesión impartida
+              </Btn>
+            ) : null}
+            {request.status !== 'Rechazada' ? (
+              <Btn
+                outline
+                color={C.blue}
+                onPress={() => onOpenChat(request)}
+                disabled={busy}
+              >
+                Abrir chat
+              </Btn>
+            ) : null}
+            {request.status === 'Completada' && !request.isReceiver ? (
+              <Btn
+                outline
+                color={request.hasReview ? C.green : C.blue}
+                onPress={() => onRateService(request)}
+              >
+                {request.hasReview ? 'Editar reseña' : 'Calificar servicio'}
               </Btn>
             ) : null}
           </Card>

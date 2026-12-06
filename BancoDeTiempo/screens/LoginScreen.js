@@ -6,6 +6,7 @@ import { Page, T, Card, Btn, Chips, Input, C } from '../components/UI';
 export default function LoginScreen({
   onSubmit,
   onGuest,
+  onForgotPassword,
   canRegisterAdmin = false,
   busy,
   error,
@@ -86,32 +87,23 @@ export default function LoginScreen({
               ? 'Acceso de administrador'
               : 'Iniciar sesión'}
         </T>
-        {!registering && typeof canRegisterAdmin === 'boolean' ? (
+        {!registering ? (
           <>
             <T bold style={{ marginBottom: 4 }}>Tipo de acceso</T>
             <Chips
               items={['Usuario', 'Administrador']}
               selected={adminLogin ? 1 : 0}
               color={C.blue}
-              onSelect={(index) => {
-                const selectingAdmin = index === 1;
-                setAdminLogin(selectingAdmin);
-                if (selectingAdmin && canRegisterAdmin) {
-                  setRegistering(true);
-                  setCreatingAdmin(true);
-                }
-              }}
+              onSelect={(index) => setAdminLogin(index === 1)}
             />
-            {adminLogin ? (
-              <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
-                Ingresa las credenciales de una cuenta administradora existente.
-              </T>
-            ) : null}
+            <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
+              {adminLogin
+                ? canRegisterAdmin === true
+                  ? 'Aún no hay administrador. Registra primero una cuenta nueva con el rol Administrador.'
+                  : 'Inicia sesión con el correo y contraseña de tu cuenta administradora.'
+                : 'Inicia sesión con tu cuenta de usuario normal.'}
+            </T>
           </>
-        ) : !registering ? (
-          <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
-            Verificando el acceso de administrador...
-          </T>
         ) : null}
         {registering && (
           <Input
@@ -122,7 +114,7 @@ export default function LoginScreen({
             accessibilityLabel="Nombre completo"
           />
         )}
-        {registering && canRegisterAdmin ? (
+        {registering ? (
           <>
             <T bold style={{ marginBottom: 4 }}>Tipo de cuenta</T>
             <Chips
@@ -136,7 +128,11 @@ export default function LoginScreen({
             />
             {creatingAdmin ? (
               <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
-                Solo se puede crear un administrador inicial en esta base local.
+                {canRegisterAdmin === null
+                  ? 'Verificando si ya existe un administrador...'
+                  : canRegisterAdmin
+                    ? 'Solo se permite un administrador inicial. Si este correo ya tiene una cuenta normal, se convertirá al validar su contraseña.'
+                    : 'Ya existe un administrador. No es posible registrar otra cuenta administradora.'}
               </T>
             ) : null}
           </>
@@ -192,6 +188,16 @@ export default function LoginScreen({
         >
           {registering ? 'Ya tengo una cuenta' : 'Crear una cuenta nueva'}
         </Btn>
+        {!registering ? (
+          <Btn
+            outline
+            color={C.blue}
+            onPress={onForgotPassword}
+            disabled={busy}
+          >
+            ¿Olvidaste la contraseña?
+          </Btn>
+        ) : null}
       </Card>
       <Btn outline color={C.green} onPress={onGuest} disabled={busy}>
         Explorar servicios como invitado

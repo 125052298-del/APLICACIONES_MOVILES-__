@@ -58,6 +58,8 @@ function IntercambiosContent() {
       requests={requests}
       onNavigate={navigate}
       onChangeStatus={changeStatus}
+      onOpenChat={(request) => router.push(`/chat/${request.id}`)}
+      onRateService={(request) => router.push(`/calificar-servicio/${request.id}`)}
       busy={busy}
       message={message}
     />

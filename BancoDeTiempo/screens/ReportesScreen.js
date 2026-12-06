@@ -1,67 +1,84 @@
 import React from 'react';
-import {
-  Page,
-  T,
-  Card,
-  Btn,
-  Row,
-  Heading,
-  Field,
-  Chips,
-  C,
-} from '../components/UI';
-export default function ReportesScreen() {
+import { Page, T, Card, Btn, Row, Heading, Chips, C, Input } from '../components/UI';
+
+const MODULES = ['Intercambios', 'Usuarios', 'Créditos'];
+
+export default function ReportesScreen({
+  module = MODULES[0],
+  fromDate = '',
+  toDate = '',
+  rows = [],
+  loading = false,
+  feedback,
+  onChangeModule,
+  onChangeFromDate,
+  onChangeToDate,
+  onLoad,
+  onExport,
+  onBack,
+}) {
   return (
-    <Page admin tab="Reportes">
-      <Heading back right="ADMIN">
-        Exportar Reportes
-      </Heading>
-      <T color={C.muted}>Filtra, genera y descarga</T>
+    <Page>
+      <Btn outline color={C.purple} onPress={onBack}>Volver al panel</Btn>
+      <Heading right="ADMIN">Reportes locales</Heading>
+      <T color={C.muted} style={{ marginBottom: 10 }}>
+        Consulta SQLite por módulo y rango de fechas. La exportación genera CSV.
+      </T>
+      {feedback ? (
+        <Card><T color={feedback.type === 'error' ? '#b42318' : C.green}>{feedback.text}</T></Card>
+      ) : null}
       <Card>
-        <T bold>Rango de Fechas</T>
-        <Row>
-          <T>▣ 01 mar 2026</T>
-          <T>▣ 31 mar 2026</T>
+        <T bold>Rango de fechas</T>
+        <Row style={{ alignItems: 'flex-start' }}>
+          <Input
+            value={fromDate}
+            onChangeText={onChangeFromDate}
+            placeholder="Desde AAAA-MM-DD"
+            accessibilityLabel="Fecha inicial"
+            maxLength={10}
+            style={{ flex: 1, marginRight: 8 }}
+          />
+          <Input
+            value={toDate}
+            onChangeText={onChangeToDate}
+            placeholder="Hasta AAAA-MM-DD"
+            accessibilityLabel="Fecha final"
+            maxLength={10}
+            style={{ flex: 1 }}
+          />
         </Row>
-        <T bold style={{ marginTop: 20 }}>
-          Módulo
-        </T>
+        <T bold>Módulo</T>
         <Chips
-          items={['Intercambios', 'Usuarios', 'Créditos']}
-          selected={0}
+          items={MODULES}
+          selected={Math.max(0, MODULES.indexOf(module))}
           color={C.purple}
+          onSelect={(index) => onChangeModule(MODULES[index])}
         />
-        <Field
-          label="Formato y detalle"
-          value="Incluir gráficos y folios                 ⌄"
-        />
+        <Btn color={C.purple} onPress={onLoad} disabled={loading}>
+          {loading ? 'Consultando...' : 'Consultar reporte'}
+        </Btn>
       </Card>
-      <Btn color="#ed434a">▤ Exportar Reporte en PDF</Btn>
-      <Btn>▦ Exportar en Excel (.xlsx)</Btn>
-      <Card style={{ marginTop: 12 }}>
-        <T bold>Estado de exportaciones</T>
-        <T color={C.green} style={{ marginTop: 12 }}>
-          ✓ intercambios_marzo.xlsx
-        </T>
-        <T color={C.muted} size={12}>
-          {' '}
-          Completado · 2.4 MB · Hace 5 min
-        </T>
-        <T color={C.purple} style={{ marginTop: 12 }}>
-          ◌ usuarios_Q1.pdf
-        </T>
-        <T color={C.muted} size={12}>
-          {' '}
-          Generando... 65%
-        </T>
-        <T color={C.purple}>━━━━━━━━━━━━━━</T>
-      </Card>
-      <Card>
-        <T color={C.muted} size={12}>
-          Los reportes incluyen folio, fecha/hora y hash de auditoría para
-          trazabilidad.
-        </T>
-      </Card>
+      <Row style={{ marginBottom: 8 }}>
+        <T bold size={17}>Registros</T>
+        <T color={C.muted}>{rows.length}</T>
+      </Row>
+      {rows.length ? rows.map((row, index) => (
+        <Card key={`${row.folio ?? row.id ?? index}-${index}`}>
+          {Object.entries(row).map(([label, value]) => (
+            <Row key={label} style={{ marginVertical: 2, alignItems: 'flex-start' }}>
+              <T bold size={12} style={{ flex: 1 }}>{label}</T>
+              <T size={12} color={C.muted} style={{ flex: 2, textAlign: 'right' }}>
+                {String(value ?? '')}
+              </T>
+            </Row>
+          ))}
+        </Card>
+      )) : !loading ? (
+        <Card><T color={C.muted}>No hay registros para esos filtros.</T></Card>
+      ) : null}
+      <Btn onPress={onExport} disabled={loading || !rows.length}>
+        Exportar o compartir CSV
+      </Btn>
     </Page>
   );
 }

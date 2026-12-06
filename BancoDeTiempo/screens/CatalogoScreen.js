@@ -1,31 +1,42 @@
 import React, { useMemo, useState } from 'react';
 import { Page, T, Row, Search, Chips, Service, Card, Btn, C } from '../components/UI';
+import CourseCard from '../components/CourseCard';
 
 export default function CatalogoScreen({
   services = [],
+  courses = [],
   user,
   onNavigate,
   onRequest,
+  onToggleFavorite,
+  onViewCourseDetails,
   requesting = false,
   feedback,
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todas');
   const categories = useMemo(
-    () => ['Todas', ...new Set(services.map((service) => service.category))],
-    [services],
+    () => ['Todas', ...new Set([...courses, ...services].map((item) => item.category))],
+    [courses, services],
   );
-  const filtered = services.filter((service) => {
+  const search = query.trim().toLowerCase();
+  const filteredCourses = courses.filter((course) => {
+    const matchesText = `${course.title} ${course.description} ${course.instructor} ${course.category}`
+      .toLowerCase()
+      .includes(search);
+    return matchesText && (category === 'Todas' || course.category === category);
+  });
+  const filteredServices = services.filter((service) => {
     const matchesText = `${service.title} ${service.tutor} ${service.category}`
       .toLowerCase()
-      .includes(query.trim().toLowerCase());
+      .includes(search);
     return matchesText && (category === 'Todas' || service.category === category);
   });
 
   return (
     <Page>
       <T bold size={23}>
-        Explorar servicios
+        Cursos y servicios
       </T>
       <Row>
         <Btn outline color={C.blue} style={{ flex: 1 }} onPress={() => onNavigate('Cursos')}>
@@ -36,7 +47,7 @@ export default function CatalogoScreen({
         </Btn>
       </Row>
       <Search
-        placeholder="Buscar por servicio, categoría o tutor"
+        placeholder="Buscar cursos, servicios, categoría o persona"
         value={query}
         onChangeText={setQuery}
       />
@@ -52,29 +63,49 @@ export default function CatalogoScreen({
         </Card>
       ) : null}
       <Row style={{ marginBottom: 8 }}>
+        <T bold size={18}>Cursos</T>
         <T size={13} color={C.muted}>
-          {filtered.length} {filtered.length === 1 ? 'servicio' : 'servicios'}
+          {filteredCourses.length} {filteredCourses.length === 1 ? 'curso' : 'cursos'}
         </T>
       </Row>
-      {filtered.length ? (
-        filtered.map((service) => (
-          <Service
-            key={service.id}
-            item={service}
-            disabled={requesting}
-            onPress={user ? () => onRequest(service) : () => onNavigate('Perfil')}
+      {filteredCourses.length ? (
+        filteredCourses.map((course) => (
+          <CourseCard
+            key={course.id}
+            course={course}
+            onToggleFavorite={onToggleFavorite}
+            onViewDetails={onViewCourseDetails}
           />
         ))
       ) : (
         <Card>
-          <T color={C.muted}>
-            No encontramos servicios con esos filtros. Prueba otra búsqueda.
-          </T>
+          <T color={C.muted}>No encontramos cursos con esos filtros.</T>
+        </Card>
+      )}
+      <Row style={{ marginTop: 12, marginBottom: 8 }}>
+        <T bold size={18}>Servicios de la comunidad</T>
+        <T size={13} color={C.muted}>
+          {filteredServices.length} {filteredServices.length === 1 ? 'servicio' : 'servicios'}
+        </T>
+      </Row>
+      {filteredServices.length ? (
+        filteredServices.map((service) => (
+          <Service
+            key={service.id}
+            item={service}
+            actionLabel="Ver detalles"
+            disabled={requesting}
+            onPress={() => onRequest(service)}
+          />
+        ))
+      ) : (
+        <Card>
+          <T color={C.muted}>No encontramos servicios con esos filtros.</T>
         </Card>
       )}
       {!user && (
         <T size={12} color={C.muted} style={{ textAlign: 'center', marginBottom: 12 }}>
-          Inicia sesión desde Perfil para solicitar un intercambio.
+          Puedes ver los detalles; inicia sesión para enviar una solicitud.
         </T>
       )}
     </Page>

@@ -35,6 +35,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarStyle: { display: 'none' },
         tabBarActiveTintColor: C.green,
         tabBarInactiveTintColor: '#9aa7b5',
         tabBarIcon: ({ color, size }) => (
