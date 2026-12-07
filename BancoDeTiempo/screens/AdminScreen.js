@@ -1,29 +1,29 @@
-import React, { useState } from 'react';
-import { Image } from 'react-native';
+import { useState } from 'react';
+import { Alert, Image, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Page, T, Card, Btn, Chips, Input, Row, Search, C } from '../components/UI';
-import CourseCard from '../components/CourseCard';
+import { Page, T, Card, GradientCard, Btn, Chips, Input, Row, C } from '../components/UI';
 
 const LEVELS = ['Principiante', 'Básico', 'Intermedio', 'Avanzado', 'Todos los niveles'];
 const MODALITIES = ['En Línea', 'Presencial'];
 
 export default function AdminScreen({
   categories = [],
-  courses = [],
   loadingContent = false,
-  currentUserId,
   busy,
   message,
   onBack,
   onNavigate,
   onAddCategory,
+  onUpdateCategory,
+  onDeleteCategory,
   onAddCourse,
-  onDeleteCourse,
-  onViewCourseDetails,
 }) {
   const [categoryName, setCategoryName] = useState('');
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [editingCategoryName, setEditingCategoryName] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [syllabus, setSyllabus] = useState('');
   const [instructor, setInstructor] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [selectedImageUri, setSelectedImageUri] = useState('');
@@ -32,36 +32,11 @@ export default function AdminScreen({
   const [durationHours, setDurationHours] = useState('2');
   const [level, setLevel] = useState(LEVELS[0]);
   const [modality, setModality] = useState(MODALITIES[0]);
-  const [courseQuery, setCourseQuery] = useState('');
-  const [courseScope, setCourseScope] = useState('Todos');
-
   const selectedCategory = Math.max(
     0,
     categories.findIndex((category) => category.id === categoryId),
   );
   const courseImageUri = selectedImageUri || imageUrl;
-  const ownCourses = courses.filter((course) => course.createdBy === currentUserId);
-  const otherCourses = courses.filter((course) => course.createdBy !== currentUserId);
-  const courseScopes = [
-    { name: `Todos (${courses.length})`, value: 'Todos' },
-    { name: `Míos (${ownCourses.length})`, value: 'Míos' },
-    { name: `Otros (${otherCourses.length})`, value: 'Otros' },
-  ];
-  const selectedCourseScope = Math.max(
-    0,
-    courseScopes.findIndex((scope) => scope.value === courseScope),
-  );
-  const visibleCourses = courses.filter((course) => {
-    const matchesScope =
-      courseScope === 'Todos' ||
-      (courseScope === 'Míos' && course.createdBy === currentUserId) ||
-      (courseScope === 'Otros' && course.createdBy !== currentUserId);
-    const matchesText =
-      `${course.title} ${course.description} ${course.instructor} ${course.category} ${course.createdByName || ''}`
-        .toLowerCase()
-        .includes(courseQuery.trim().toLowerCase());
-    return matchesScope && matchesText;
-  });
   async function submitCategory() {
     if (await onAddCategory(categoryName)) setCategoryName('');
   }
@@ -88,6 +63,7 @@ export default function AdminScreen({
     const created = await onAddCourse({
       title,
       description,
+      syllabus,
       instructor,
       imageUrl: courseImageUri,
       categoryId: categoryId ?? categories[0]?.id,
@@ -98,6 +74,7 @@ export default function AdminScreen({
     if (created) {
       setTitle('');
       setDescription('');
+      setSyllabus('');
       setInstructor('');
       setImageUrl('');
       setSelectedImageUri('');
@@ -109,18 +86,13 @@ export default function AdminScreen({
   return (
     <Page>
       <Btn outline color={C.blue} onPress={onBack}>Volver al perfil</Btn>
-      <T bold size={23}>Panel administrativo</T>
-      <T color={C.muted} style={{ marginTop: 4, marginBottom: 12 }}>
-        Administra las cuentas, categorías y cursos de la comunidad.
-      </T>
-      <Row>
-        <Btn outline color={C.blue} style={{ flex: 1 }} onPress={() => onNavigate('Cursos')}>
-          Ver catálogo
-        </Btn>
-        <Btn outline color={C.blue} style={{ flex: 1, marginLeft: 8 }} onPress={onBack}>
-          Mi perfil
-        </Btn>
-      </Row>
+      <GradientCard colors={['#222d73', '#554fc2']}>
+        <T bold size={23} color="white">Panel administrativo</T>
+        <T color="#eeefff" style={{ marginTop: 4 }}>
+          Administra las cuentas y categorías, y publica cursos para la comunidad.
+        </T>
+      </GradientCard>
+      <Btn outline color={C.blue} onPress={onBack}>Mi perfil</Btn>
       <Btn outline color={C.blue} onPress={() => onNavigate('Usuarios')}>
         Gestionar usuarios
       </Btn>
@@ -152,6 +124,86 @@ export default function AdminScreen({
       </Card>
 
       <Card>
+        <T bold size={17}>Categorías existentes</T>
+        {categories.map((category) => (
+          <View
+            key={category.id}
+            style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, marginTop: 10 }}
+          >
+            {editingCategoryId === category.id ? (
+              <>
+                <Input
+                  value={editingCategoryName}
+                  onChangeText={setEditingCategoryName}
+                  maxLength={40}
+                  accessibilityLabel={`Nombre de la categoría ${category.name}`}
+                />
+                <Row>
+                  <Btn
+                    color={C.blue}
+                    style={{ flex: 1 }}
+                    disabled={busy || !editingCategoryName.trim()}
+                    onPress={async () => {
+                      if (await onUpdateCategory(category.id, editingCategoryName)) {
+                        setEditingCategoryId(null);
+                        setEditingCategoryName('');
+                      }
+                    }}
+                  >
+                    Guardar
+                  </Btn>
+                  <Btn
+                    outline
+                    color={C.blue}
+                    style={{ flex: 1, marginLeft: 8 }}
+                    onPress={() => setEditingCategoryId(null)}
+                  >
+                    Cancelar
+                  </Btn>
+                </Row>
+              </>
+            ) : (
+              <Row>
+                <T bold style={{ flex: 1 }}>{category.name}</T>
+                <Btn
+                  outline
+                  color={C.blue}
+                  style={{ marginVertical: 0 }}
+                  disabled={busy}
+                  onPress={() => {
+                    setEditingCategoryId(category.id);
+                    setEditingCategoryName(category.name);
+                  }}
+                >
+                  Editar
+                </Btn>
+                <Btn
+                  outline
+                  color="#b42318"
+                  style={{ marginLeft: 8, marginVertical: 0 }}
+                  disabled={busy}
+                  onPress={() => Alert.alert(
+                    'Eliminar categoría',
+                    `¿Quieres eliminar “${category.name}”? No se puede eliminar si tiene cursos o servicios asociados.`,
+                    [
+                      { text: 'Cancelar', style: 'cancel' },
+                      {
+                        text: 'Eliminar',
+                        style: 'destructive',
+                        onPress: () => onDeleteCategory(category.id),
+                      },
+                    ],
+                  )}
+                >
+                  Eliminar
+                </Btn>
+              </Row>
+            )}
+          </View>
+        ))}
+      </Card>
+
+      <Card>
         <T bold size={17}>Publicar curso</T>
         <T bold>Título</T>
         <Input
@@ -180,6 +232,14 @@ export default function AdminScreen({
           onChangeText={setDescription}
           multiline
           maxLength={1200}
+        />
+        <T bold>Temario por módulos</T>
+        <Input
+          placeholder={'Módulo 1: Conceptos básicos\nMódulo 2: Práctica guiada\nMódulo 3: Proyecto final'}
+          value={syllabus}
+          onChangeText={setSyllabus}
+          multiline
+          maxLength={2000}
         />
         <T bold>Instructor</T>
         <Input
@@ -258,56 +318,13 @@ export default function AdminScreen({
             !categories.length ||
             !title.trim() ||
             !description.trim() ||
+            !syllabus.trim() ||
             !instructor.trim()
           }
         >
           Publicar curso
         </Btn>
       </Card>
-
-      <Row style={{ marginBottom: 8 }}>
-        <T bold size={18}>Cursos del catálogo</T>
-        <T color={C.muted} size={12}>{visibleCourses.length} visibles</T>
-      </Row>
-      <Search
-        placeholder="Buscar título, categoría o instructor"
-        value={courseQuery}
-        onChangeText={setCourseQuery}
-      />
-      <Chips
-        items={courseScopes.map((scope) => scope.name)}
-        selected={selectedCourseScope}
-        color={C.blue}
-        onSelect={(index) => setCourseScope(courseScopes[index].value)}
-      />
-      {loadingContent ? (
-        <Card><T color={C.muted}>Cargando catálogo...</T></Card>
-      ) : visibleCourses.length ? (
-        visibleCourses.map((course) => {
-          const isOwned = course.createdBy === currentUserId;
-          return (
-            <React.Fragment key={course.id}>
-              <T size={12} color={C.muted} style={{ marginBottom: 4 }}>
-                {isOwned
-                  ? 'Publicado por ti'
-                  : course.createdByName
-                    ? `Publicado por ${course.createdByName}`
-                    : 'Curso precargado de la comunidad'}
-              </T>
-              <CourseCard
-                course={course}
-                onViewDetails={onViewCourseDetails}
-                onDeleteCourse={isOwned ? onDeleteCourse : undefined}
-                deleteBusy={busy}
-              />
-            </React.Fragment>
-          );
-        })
-      ) : (
-        <Card>
-          <T color={C.muted}>No hay cursos que coincidan con el filtro o la búsqueda.</T>
-        </Card>
-      )}
 
     </Page>
   );

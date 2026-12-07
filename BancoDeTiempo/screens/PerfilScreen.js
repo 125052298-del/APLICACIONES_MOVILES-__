@@ -100,61 +100,63 @@ export default function PerfilScreen({
             Explorar cursos
           </Btn>
           {user.role === USER_ROLE ? (
-            <Btn outline color={C.blue} onPress={() => onNavigate('Publicar curso')}>
-              Publicar un curso
-            </Btn>
-          ) : null}
-          <Btn outline color="#d94b67" onPress={() => onNavigate('Favoritos')}>
-            Mis cursos favoritos
-          </Btn>
-          {courseFeedback ? (
-            <Card>
-              <T color={courseFeedback.type === 'error' ? '#b42318' : C.green}>
-                {courseFeedback.text}
-              </T>
-            </Card>
-          ) : null}
-          <Row style={{ marginTop: 10, marginBottom: 8 }}>
-            <T bold size={18}>Mis favoritos</T>
-            <T size={12} color={C.muted}>{favoriteCourses.length}</T>
-          </Row>
-          {favoriteCourses.length ? (
-            favoriteCourses.map((course) => (
-              <CourseCard
-                key={`favorite-${course.id}`}
-                course={course}
-                onToggleFavorite={onToggleFavorite}
-                onViewDetails={onViewCourseDetails}
-              />
-            ))
-          ) : (
-            <Card>
-              <T color={C.muted}>Aún no tienes cursos favoritos.</T>
-              <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
-                Explorar cursos
+            <>
+              <Btn outline color={C.blue} onPress={() => onNavigate('Publicar curso')}>
+                Publicar un curso
               </Btn>
-            </Card>
-          )}
-          <Row style={{ marginTop: 10, marginBottom: 8 }}>
-            <T bold size={18}>Mis cursos publicados</T>
-            <T size={12} color={C.muted}>{ownedCourses.length}</T>
-          </Row>
-          {ownedCourses.length ? (
-            ownedCourses.map((course) => (
-              <CourseCard
-                key={`owned-${course.id}`}
-                course={course}
-                onToggleFavorite={onToggleFavorite}
-                onViewDetails={onViewCourseDetails}
-                onDeleteCourse={onDeleteOwnCourse}
-                deleteBusy={deletingCourse}
-              />
-            ))
-          ) : (
-            <Card>
-              <T color={C.muted}>Aún no has publicado cursos.</T>
-            </Card>
-          )}
+              <Btn outline color="#d94b67" onPress={() => onNavigate('Favoritos')}>
+                Mis cursos favoritos
+              </Btn>
+              {courseFeedback ? (
+                <Card>
+                  <T color={courseFeedback.type === 'error' ? '#b42318' : C.green}>
+                    {courseFeedback.text}
+                  </T>
+                </Card>
+              ) : null}
+              <Row style={{ marginTop: 10, marginBottom: 8 }}>
+                <T bold size={18}>Mis favoritos</T>
+                <T size={12} color={C.muted}>{favoriteCourses.length}</T>
+              </Row>
+              {favoriteCourses.length ? (
+                favoriteCourses.map((course) => (
+                  <CourseCard
+                    key={`favorite-${course.id}`}
+                    course={course}
+                    onToggleFavorite={onToggleFavorite}
+                    onViewDetails={onViewCourseDetails}
+                  />
+                ))
+              ) : (
+                <Card>
+                  <T color={C.muted}>Aún no tienes cursos favoritos.</T>
+                  <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
+                    Explorar cursos
+                  </Btn>
+                </Card>
+              )}
+              <Row style={{ marginTop: 10, marginBottom: 8 }}>
+                <T bold size={18}>Mis cursos publicados</T>
+                <T size={12} color={C.muted}>{ownedCourses.length}</T>
+              </Row>
+              {ownedCourses.length ? (
+                ownedCourses.map((course) => (
+                  <CourseCard
+                    key={`owned-${course.id}`}
+                    course={course}
+                    onToggleFavorite={onToggleFavorite}
+                    onViewDetails={onViewCourseDetails}
+                    onDeleteCourse={onDeleteOwnCourse}
+                    deleteBusy={deletingCourse}
+                  />
+                ))
+              ) : (
+                <Card>
+                  <T color={C.muted}>Aún no has publicado cursos.</T>
+                </Card>
+              )}
+            </>
+          ) : null}
           {user.role === USER_ROLE ? (
             <>
               <Row style={{ marginTop: 10, marginBottom: 8 }}>

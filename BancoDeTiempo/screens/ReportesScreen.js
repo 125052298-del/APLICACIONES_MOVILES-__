@@ -1,7 +1,7 @@
 import React from 'react';
 import { Page, T, Card, Btn, Row, Heading, Chips, C, Input } from '../components/UI';
 
-const MODULES = ['Intercambios', 'Usuarios', 'Créditos'];
+const MODULES = ['Intercambios', 'Cursos', 'Usuarios', 'Créditos'];
 
 export default function ReportesScreen({
   module = MODULES[0],

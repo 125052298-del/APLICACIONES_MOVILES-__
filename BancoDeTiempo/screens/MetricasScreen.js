@@ -36,6 +36,16 @@ export default function MetricasScreen({ metrics, loading = false, feedback, onB
             </T>
           </Card>
           <Card>
+            <T bold size={17}>Inscripciones a cursos</T>
+            <Row style={{ marginTop: 8 }}>
+              <T color={C.purple}>Inscripciones: {metrics.summary.totalEnrollments}</T>
+              <T bold color={C.purple}>{metrics.summary.enrolledHours} horas</T>
+            </Row>
+            <T color={C.muted} size={12}>
+              Horas cobradas a estudiantes desde que se inscribieron.
+            </T>
+          </Card>
+          <Card>
             <T bold size={17}>Solicitudes por categoría</T>
             {demand.length ? demand.map((item) => (
               <View key={item.category} style={{ marginTop: 12 }}>

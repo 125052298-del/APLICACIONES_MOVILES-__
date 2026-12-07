@@ -1,7 +1,8 @@
 import * as Crypto from 'expo-crypto';
 import { ADMIN_ROLE, USER_ROLE } from '../utils/roles';
 
-const DATABASE_VERSION = 12;
+const DATABASE_VERSION = 14;
+const DEMO_PASSWORD = 'TiempoDemo2026!';
 
 export async function initializeDatabase(db) {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -21,6 +22,7 @@ export async function initializeDatabase(db) {
       available INTEGER NOT NULL DEFAULT 5 CHECK (available >= 0),
       reserved INTEGER NOT NULL DEFAULT 0 CHECK (reserved >= 0),
       total_earned INTEGER NOT NULL DEFAULT 0 CHECK (total_earned >= 0),
+      demo_seed INTEGER NOT NULL DEFAULT 0 CHECK (demo_seed IN (0, 1)),
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -31,10 +33,12 @@ export async function initializeDatabase(db) {
 
     CREATE TABLE IF NOT EXISTS services (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      seed_key TEXT UNIQUE,
       owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       category_id INTEGER NOT NULL REFERENCES categories(id),
       title TEXT NOT NULL,
       description TEXT NOT NULL,
+      syllabus TEXT NOT NULL DEFAULT '',
       hours INTEGER NOT NULL CHECK (hours BETWEEN 1 AND 24),
       modality TEXT NOT NULL CHECK (modality IN ('En Línea', 'Presencial')),
       location TEXT,
@@ -47,6 +51,7 @@ export async function initializeDatabase(db) {
 
     CREATE TABLE IF NOT EXISTS requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      seed_key TEXT UNIQUE,
       buyer_id INTEGER NOT NULL REFERENCES users(id),
       tutor_id INTEGER NOT NULL REFERENCES users(id),
       service_id INTEGER NOT NULL REFERENCES services(id),
@@ -71,6 +76,7 @@ export async function initializeDatabase(db) {
       instructor TEXT NOT NULL,
       image_url TEXT,
       duration_hours INTEGER NOT NULL CHECK (duration_hours BETWEEN 1 AND 100),
+      syllabus TEXT NOT NULL DEFAULT '',
       level TEXT NOT NULL,
       modality TEXT NOT NULL CHECK (modality IN ('En Línea', 'Presencial')),
       active INTEGER NOT NULL DEFAULT 1,
@@ -100,6 +106,16 @@ export async function initializeDatabase(db) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (course_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS course_enrollments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE RESTRICT,
+      student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      instructor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      hours INTEGER NOT NULL CHECK (hours > 0),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (course_id, student_id)
     );
 
     CREATE TABLE IF NOT EXISTS chat_messages (
@@ -136,11 +152,12 @@ export async function initializeDatabase(db) {
     CREATE INDEX IF NOT EXISTS favorites_user_created ON course_favorites(user_id, created_at);
     CREATE INDEX IF NOT EXISTS comments_course_created ON course_comments(course_id, created_at);
     CREATE INDEX IF NOT EXISTS ratings_course ON course_ratings(course_id);
+    CREATE INDEX IF NOT EXISTS course_enrollments_instructor_created
+      ON course_enrollments(instructor_id, created_at);
     CREATE INDEX IF NOT EXISTS messages_request_created ON chat_messages(request_id, created_at);
     CREATE INDEX IF NOT EXISTS reviews_tutor_created ON service_reviews(tutor_id, created_at);
-    CREATE UNIQUE INDEX IF NOT EXISTS one_local_admin
-      ON users(role) WHERE role = 'ADMIN';
     `);
+    await db.execAsync('DROP INDEX IF EXISTS one_local_admin');
 
     const courseColumns = await db.getAllAsync('PRAGMA table_info(courses)');
     const userColumns = await db.getAllAsync('PRAGMA table_info(users)');
@@ -151,6 +168,11 @@ export async function initializeDatabase(db) {
         'ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))',
       );
     }
+    if (!userColumns.some((column) => column.name === 'demo_seed')) {
+      await db.execAsync(
+        'ALTER TABLE users ADD COLUMN demo_seed INTEGER NOT NULL DEFAULT 0 CHECK (demo_seed IN (0, 1))',
+      );
+    }
     if (!courseColumns.some((column) => column.name === 'image_url')) {
       await db.execAsync('ALTER TABLE courses ADD COLUMN image_url TEXT');
     }
@@ -159,14 +181,32 @@ export async function initializeDatabase(db) {
         'ALTER TABLE courses ADD COLUMN created_by INTEGER REFERENCES users(id) ON DELETE SET NULL',
       );
     }
+    if (!courseColumns.some((column) => column.name === 'syllabus')) {
+      await db.execAsync(
+        "ALTER TABLE courses ADD COLUMN syllabus TEXT NOT NULL DEFAULT ''",
+      );
+    }
     if (!requestColumns.some((column) => column.name === 'proposed_at')) {
       await db.execAsync('ALTER TABLE requests ADD COLUMN proposed_at TEXT');
+    }
+    if (!requestColumns.some((column) => column.name === 'seed_key')) {
+      await db.execAsync('ALTER TABLE requests ADD COLUMN seed_key TEXT');
+      await db.execAsync('CREATE UNIQUE INDEX IF NOT EXISTS requests_seed_key ON requests(seed_key)');
     }
     if (!serviceColumns.some((column) => column.name === 'availability_days')) {
       await db.execAsync('ALTER TABLE services ADD COLUMN availability_days TEXT');
     }
     if (!serviceColumns.some((column) => column.name === 'availability_hours')) {
       await db.execAsync('ALTER TABLE services ADD COLUMN availability_hours TEXT');
+    }
+    if (!serviceColumns.some((column) => column.name === 'seed_key')) {
+      await db.execAsync('ALTER TABLE services ADD COLUMN seed_key TEXT');
+      await db.execAsync('CREATE UNIQUE INDEX IF NOT EXISTS services_seed_key ON services(seed_key)');
+    }
+    if (!serviceColumns.some((column) => column.name === 'syllabus')) {
+      await db.execAsync(
+        "ALTER TABLE services ADD COLUMN syllabus TEXT NOT NULL DEFAULT ''",
+      );
     }
 
     const categories = [
@@ -182,6 +222,43 @@ export async function initializeDatabase(db) {
     ];
     for (const name of categories) {
       await db.runAsync('INSERT OR IGNORE INTO categories (name) VALUES (?)', name);
+    }
+
+    const demoAccounts = [
+      { name: 'Carlos Mendoza', email: 'carlos.mendoza@example.test', role: USER_ROLE },
+      { name: 'Ana Ruiz', email: 'ana.ruiz@example.test', role: USER_ROLE },
+      { name: 'Pablo Ríos', email: 'pablo.rios@example.test', role: USER_ROLE },
+      { name: 'Sofía López', email: 'sofia.lopez@example.test', role: USER_ROLE },
+      { name: 'Valeria Cruz', email: 'valeria.cruz@example.test', role: USER_ROLE },
+      { name: 'Admin Central', email: 'admin.central@example.test', role: ADMIN_ROLE },
+      { name: 'Admin Secundario', email: 'admin.secundario@example.test', role: ADMIN_ROLE },
+    ];
+    const demoUserIds = {};
+    for (const account of demoAccounts) {
+      const existing = await db.getFirstAsync(
+        'SELECT id, demo_seed AS demoSeed FROM users WHERE email = ? COLLATE NOCASE',
+        account.email,
+      );
+      if (existing && !existing.demoSeed) continue;
+
+      if (existing) {
+        demoUserIds[account.email] = existing.id;
+        continue;
+      }
+
+      const salt = Crypto.randomUUID();
+      const passwordHash = await hashPassword(DEMO_PASSWORD, salt);
+      const result = await db.runAsync(
+        `INSERT INTO users
+          (name, email, password_salt, password_hash, role, available, demo_seed)
+        VALUES (?, ?, ?, ?, ?, 5, 1)`,
+        account.name,
+        account.email,
+        salt,
+        passwordHash,
+        account.role,
+      );
+      demoUserIds[account.email] = result.lastInsertRowId;
     }
 
     const sampleCourses = [
@@ -475,10 +552,15 @@ export async function initializeDatabase(db) {
         'SELECT id FROM categories WHERE name = ?',
         course.category,
       );
+      const syllabus = course.syllabus || [
+        `Módulo 1: Fundamentos de ${course.title}`,
+        `Módulo 2: Práctica guiada: ${course.description}`,
+        'Módulo 3: Actividad aplicada y repaso final',
+      ].join('\n');
       await db.runAsync(
         `INSERT OR IGNORE INTO courses
-          (seed_key, category_id, title, description, instructor, image_url, duration_hours, level, modality)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (seed_key, category_id, title, description, instructor, image_url, duration_hours, syllabus, level, modality)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         course.key,
         category.id,
         course.title,
@@ -486,6 +568,7 @@ export async function initializeDatabase(db) {
         course.instructor,
         course.imageUrl,
         course.hours,
+        syllabus,
         course.level,
         course.modality ?? 'En Línea',
       );
@@ -495,6 +578,269 @@ export async function initializeDatabase(db) {
         course.imageUrl,
         course.key,
       );
+      await db.runAsync(
+        `UPDATE courses SET syllabus = ?
+        WHERE seed_key = ? AND (syllabus IS NULL OR syllabus = '')`,
+        syllabus,
+        course.key,
+      );
+    }
+
+    const demoServices = [
+      {
+        key: 'demo-ingles-conversacion',
+        ownerEmail: 'carlos.mendoza@example.test',
+        category: 'Idiomas',
+        title: 'Conversación en inglés para principiantes',
+        description: 'Practica conversaciones cotidianas con vocabulario y correcciones amables.',
+        syllabus: 'Saludos y presentaciones\nVocabulario cotidiano\nConversación guiada',
+        hours: 2,
+        modality: 'En Línea',
+        location: 'Videollamada',
+        days: 'Lunes,Miércoles',
+        schedule: '17:00 - 19:00',
+      },
+      {
+        key: 'demo-excel-practico',
+        ownerEmail: 'ana.ruiz@example.test',
+        category: 'Tecnología',
+        title: 'Excel práctico para tareas y proyectos',
+        description: 'Organiza información, usa fórmulas esenciales y crea tablas claras.',
+        syllabus: 'Interfaz y formato de datos\nFórmulas y funciones básicas\nTablas y gráficos',
+        hours: 2,
+        modality: 'En Línea',
+        location: 'Videollamada',
+        days: 'Martes,Jueves',
+        schedule: '16:00 - 18:00',
+      },
+      {
+        key: 'demo-revision-cv',
+        ownerEmail: 'pablo.rios@example.test',
+        category: 'Asesorías',
+        title: 'Revisión de CV y perfil profesional',
+        description: 'Recibe recomendaciones para presentar tu experiencia de forma clara.',
+        syllabus: 'Objetivo profesional\nExperiencia y logros\nFormato y revisión final',
+        hours: 1,
+        modality: 'En Línea',
+        location: 'Videollamada',
+        days: 'Viernes',
+        schedule: '15:00 - 16:00',
+      },
+      {
+        key: 'demo-ajustes-bicicleta',
+        ownerEmail: 'sofia.lopez@example.test',
+        category: 'Reparaciones',
+        title: 'Ajustes básicos de bicicleta',
+        description: 'Aprende a revisar frenos, presión de llantas y ajustes sencillos.',
+        syllabus: 'Revisión de seguridad\nFrenos y llantas\nMantenimiento básico',
+        hours: 2,
+        modality: 'Presencial',
+        location: 'Taller del campus',
+        days: 'Sábado',
+        schedule: '10:00 - 12:00',
+      },
+      {
+        key: 'demo-canva',
+        ownerEmail: 'valeria.cruz@example.test',
+        category: 'Diseño',
+        title: 'Diseños sencillos para redes con Canva',
+        description: 'Crea piezas visuales coherentes usando plantillas, color y tipografía.',
+        syllabus: 'Composición visual\nColor y tipografía\nCreación de una publicación',
+        hours: 2,
+        modality: 'En Línea',
+        location: 'Videollamada',
+        days: 'Miércoles',
+        schedule: '18:00 - 20:00',
+      },
+      {
+        key: 'demo-finanzas-personales',
+        ownerEmail: 'carlos.mendoza@example.test',
+        category: 'Finanzas',
+        title: 'Organiza tus finanzas personales',
+        description: 'Construye un presupuesto simple y establece metas de ahorro realistas.',
+        syllabus: 'Registro de ingresos y gastos\nPresupuesto mensual\nMetas y seguimiento',
+        hours: 1,
+        modality: 'En Línea',
+        location: 'Videollamada',
+        days: 'Jueves',
+        schedule: '17:00 - 18:00',
+      },
+      {
+        key: 'demo-cocina-segura',
+        ownerEmail: 'ana.ruiz@example.test',
+        category: 'Cocina',
+        title: 'Cocina básica y segura en casa',
+        description: 'Practica técnicas sencillas de preparación, higiene y organización.',
+        syllabus: 'Higiene y seguridad\nCortes y preparaciones simples\nReceta práctica',
+        hours: 2,
+        modality: 'Presencial',
+        location: 'Cocina comunitaria',
+        days: 'Sábado',
+        schedule: '12:00 - 14:00',
+      },
+      {
+        key: 'demo-habitos-estudio',
+        ownerEmail: 'pablo.rios@example.test',
+        category: 'Bienestar',
+        title: 'Hábitos de estudio y concentración',
+        description: 'Diseña una rutina de estudio equilibrada con pausas y objetivos claros.',
+        syllabus: 'Diagnóstico de hábitos\nPlan semanal\nTécnicas de concentración',
+        hours: 1,
+        modality: 'En Línea',
+        location: 'Videollamada',
+        days: 'Lunes',
+        schedule: '16:00 - 17:00',
+      },
+      {
+        key: 'demo-soporte-computadora',
+        ownerEmail: 'sofia.lopez@example.test',
+        category: 'Tecnología',
+        title: 'Cuidados y mantenimiento de computadora',
+        description: 'Aprende tareas de mantenimiento preventivo y organización digital.',
+        syllabus: 'Limpieza y actualizaciones\nCopias de seguridad\nBuenas prácticas',
+        hours: 2,
+        modality: 'Presencial',
+        location: 'Laboratorio del campus',
+        days: 'Viernes',
+        schedule: '14:00 - 16:00',
+      },
+      {
+        key: 'demo-matematicas',
+        ownerEmail: 'valeria.cruz@example.test',
+        category: 'Asesorías',
+        title: 'Acompañamiento de matemáticas básicas',
+        description: 'Resuelve dudas de álgebra y desarrolla estrategias para ejercicios.',
+        syllabus: 'Repaso de conceptos\nResolución paso a paso\nEjercicios de práctica',
+        hours: 2,
+        modality: 'En Línea',
+        location: 'Videollamada',
+        days: 'Martes',
+        schedule: '17:00 - 19:00',
+      },
+    ];
+    const demoServiceIds = {};
+    for (const service of demoServices) {
+      const ownerId = demoUserIds[service.ownerEmail];
+      if (!ownerId) continue;
+      const category = await db.getFirstAsync(
+        'SELECT id FROM categories WHERE name = ?',
+        service.category,
+      );
+      const existing = await db.getFirstAsync(
+        'SELECT id FROM services WHERE seed_key = ?',
+        service.key,
+      );
+      if (existing) {
+        demoServiceIds[service.key] = existing.id;
+        continue;
+      }
+      const result = await db.runAsync(
+        `INSERT INTO services
+          (seed_key, owner_id, category_id, title, description, syllabus, hours, modality,
+            location, availability_days, availability_hours, spots)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 3)`,
+        service.key,
+        ownerId,
+        category.id,
+        service.title,
+        service.description,
+        service.syllabus,
+        service.hours,
+        service.modality,
+        service.location,
+        service.days,
+        service.schedule,
+      );
+      demoServiceIds[service.key] = result.lastInsertRowId;
+    }
+
+    const demoRequests = [
+      {
+        key: 'demo-request-pending',
+        serviceKey: 'demo-ingles-conversacion',
+        buyerEmail: 'ana.ruiz@example.test',
+        status: 'Pendiente',
+        hours: 2,
+      },
+      {
+        key: 'demo-request-in-progress',
+        serviceKey: 'demo-excel-practico',
+        buyerEmail: 'pablo.rios@example.test',
+        status: 'En Proceso',
+        hours: 1,
+      },
+      {
+        key: 'demo-request-completed',
+        serviceKey: 'demo-revision-cv',
+        buyerEmail: 'sofia.lopez@example.test',
+        status: 'Completada',
+        hours: 1,
+      },
+      {
+        key: 'demo-request-rejected',
+        serviceKey: 'demo-ajustes-bicicleta',
+        buyerEmail: 'valeria.cruz@example.test',
+        status: 'Rechazada',
+        hours: 2,
+      },
+    ];
+    const proposedAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 16);
+    for (const request of demoRequests) {
+      const buyerId = demoUserIds[request.buyerEmail];
+      const serviceId = demoServiceIds[request.serviceKey];
+      if (!buyerId || !serviceId) continue;
+      const existing = await db.getFirstAsync(
+        'SELECT id FROM requests WHERE seed_key = ?',
+        request.key,
+      );
+      if (existing) continue;
+
+      const service = await db.getFirstAsync(
+        'SELECT owner_id AS tutorId FROM services WHERE id = ?',
+        serviceId,
+      );
+      await db.runAsync(
+        `INSERT INTO requests
+          (seed_key, buyer_id, tutor_id, service_id, status, hours, proposed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        request.key,
+        buyerId,
+        service.tutorId,
+        serviceId,
+        request.status,
+        request.hours,
+        proposedAt,
+      );
+      if (request.status === 'Pendiente' || request.status === 'En Proceso') {
+        await db.runAsync(
+          'UPDATE users SET available = available - ?, reserved = reserved + ? WHERE id = ?',
+          request.hours,
+          request.hours,
+          buyerId,
+        );
+        await db.runAsync(
+          'UPDATE services SET spots = spots - 1 WHERE id = ?',
+          serviceId,
+        );
+      } else if (request.status === 'Completada') {
+        await db.runAsync(
+          'UPDATE users SET available = available - ? WHERE id = ?',
+          request.hours,
+          buyerId,
+        );
+        await db.runAsync(
+          'UPDATE users SET available = available + ?, total_earned = total_earned + ? WHERE id = ?',
+          request.hours,
+          request.hours,
+          service.tutorId,
+        );
+        await db.runAsync(
+          'UPDATE services SET spots = spots - 1 WHERE id = ?',
+          serviceId,
+        );
+      }
     }
 
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
@@ -521,7 +867,12 @@ function publicUser(row) {
   };
 }
 
-export async function registerUser(db, { name, email, password }) {
+export async function registerUser(db, {
+  name,
+  email,
+  password,
+  role = USER_ROLE,
+}) {
   const normalizedName = name.trim();
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedName) throw new Error('Escribe tu nombre completo.');
@@ -529,6 +880,9 @@ export async function registerUser(db, { name, email, password }) {
     throw new Error('Escribe un correo electrónico válido.');
   }
   if (password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
+  if (role !== USER_ROLE && role !== ADMIN_ROLE) {
+    throw new Error('Selecciona un tipo de cuenta válido.');
+  }
   const salt = Crypto.randomUUID();
   const passwordHash = await hashPassword(password, salt);
 
@@ -536,11 +890,12 @@ export async function registerUser(db, { name, email, password }) {
     let userId;
     await db.withTransactionAsync(async () => {
       const result = await db.runAsync(
-        'INSERT INTO users (name, email, password_salt, password_hash) VALUES (?, ?, ?, ?)',
+        'INSERT INTO users (name, email, password_salt, password_hash, role) VALUES (?, ?, ?, ?, ?)',
         normalizedName,
         normalizedEmail,
         salt,
         passwordHash,
+        role,
       );
       userId = result.lastInsertRowId;
       await db.runAsync(
@@ -565,74 +920,6 @@ export async function getAdminCount(db) {
   return row.count;
 }
 
-export async function createFirstAdmin(db, { name, email, password }) {
-  const normalizedName = name.trim();
-  const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedName) throw new Error('Escribe el nombre del administrador.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-    throw new Error('Escribe un correo electrónico válido.');
-  }
-  if (password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
-
-  const salt = Crypto.randomUUID();
-  const passwordHash = await hashPassword(password, salt);
-
-  try {
-    let userId;
-    await db.withTransactionAsync(async () => {
-      if (await getAdminCount(db)) {
-        throw new Error('El administrador inicial ya fue creado.');
-      }
-      const existingUser = await db.getFirstAsync(
-        `SELECT id, role, active, password_salt, password_hash
-        FROM users WHERE email = ? COLLATE NOCASE`,
-        normalizedEmail,
-      );
-      if (existingUser) {
-        if (existingUser.role !== USER_ROLE) {
-          throw new Error('No se puede convertir esta cuenta en el administrador inicial.');
-        }
-        if (!existingUser.active) {
-          throw new Error('Esta cuenta está suspendida. Contacta al administrador.');
-        }
-        if ((await hashPassword(password, existingUser.password_salt)) !== existingUser.password_hash) {
-          throw new Error('Correo o contraseña incorrectos.');
-        }
-        await db.runAsync(
-          'UPDATE users SET role = ? WHERE id = ? AND role = ?',
-          ADMIN_ROLE,
-          existingUser.id,
-          USER_ROLE,
-        );
-        userId = existingUser.id;
-      } else {
-        const result = await db.runAsync(
-          `INSERT INTO users (name, email, password_salt, password_hash, role)
-          VALUES (?, ?, ?, ?, 'ADMIN')`,
-          normalizedName,
-          normalizedEmail,
-          salt,
-          passwordHash,
-        );
-        userId = result.lastInsertRowId;
-      }
-      await db.runAsync(
-        'INSERT OR REPLACE INTO local_session (id, user_id) VALUES (1, ?)',
-        userId,
-      );
-    });
-    return getUserById(db, userId);
-  } catch (error) {
-    if (error.message?.includes('UNIQUE constraint failed: users.email')) {
-      throw new Error('Ya existe una cuenta con ese correo.');
-    }
-    if (error.message?.includes('UNIQUE constraint failed: users.role')) {
-      throw new Error('El administrador inicial ya fue creado.');
-    }
-    throw error;
-  }
-}
-
 export async function loginUser(db, { email, password, expectedRole }) {
   if (expectedRole && expectedRole !== ADMIN_ROLE && expectedRole !== USER_ROLE) {
     throw new Error('Selecciona un tipo de acceso válido.');
@@ -651,7 +938,7 @@ export async function loginUser(db, { email, password, expectedRole }) {
   if (expectedRole && row.role !== expectedRole) {
     throw new Error(
       expectedRole === ADMIN_ROLE
-        ? 'Esta cuenta es de usuario normal. Selecciona Usuario o registra el administrador inicial.'
+        ? 'Esta cuenta es de usuario normal. Selecciona Usuario o solicita al administrador que actualice sus permisos.'
         : 'Esta cuenta es administradora. Selecciona Administrador para continuar.',
     );
   }
@@ -744,6 +1031,40 @@ export async function setUserActive(db, adminId, userId, active) {
   }
 }
 
+export async function setUserRole(db, adminId, userId, role) {
+  if (!Number.isInteger(userId) || userId < 1) {
+    throw new Error('Selecciona una cuenta válida.');
+  }
+  if (role !== USER_ROLE && role !== ADMIN_ROLE) {
+    throw new Error('Selecciona un rol válido.');
+  }
+  await db.withTransactionAsync(async () => {
+    await assertAdministrator(db, adminId);
+    if (userId === adminId) throw new Error('No puedes cambiar el rol de tu propia cuenta.');
+
+    const target = await db.getFirstAsync(
+      'SELECT id, role, active FROM users WHERE id = ?',
+      userId,
+    );
+    if (!target) throw new Error('No se encontró la cuenta seleccionada.');
+    if (target.role === role) return;
+    if (role === ADMIN_ROLE && !target.active) {
+      throw new Error('Reactiva la cuenta antes de conceder permisos de administrador.');
+    }
+    if (target.role === ADMIN_ROLE && target.active) {
+      const admins = await db.getFirstAsync(
+        'SELECT COUNT(*) AS count FROM users WHERE role = ? AND active = 1',
+        ADMIN_ROLE,
+      );
+      if (admins.count <= 1) {
+        throw new Error('Debe permanecer al menos una cuenta administradora activa.');
+      }
+    }
+
+    await db.runAsync('UPDATE users SET role = ? WHERE id = ?', role, userId);
+  });
+}
+
 export async function updateProfile(db, userId, { name, email, currentPassword, newPassword }) {
   const normalizedName = typeof name === 'string' ? name.trim() : '';
   const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -815,7 +1136,7 @@ export async function getWalletData(db, userId) {
     userId,
     userId,
   );
-  const transactions = rows.map((row) => {
+  const serviceTransactions = rows.map((row) => {
     if (row.isBuyer) {
       if (row.status === 'Pendiente' || row.status === 'En Proceso') {
         return { ...row, amount: -row.hours, type: 'reserved', label: 'Créditos en reserva' };
@@ -838,6 +1159,31 @@ export async function getWalletData(db, userId) {
       label: row.status === 'Pendiente' ? 'Solicitud recibida' : 'Sesión en curso',
     };
   });
+  const courseRows = await db.getAllAsync(
+    `SELECT enrollments.id, enrollments.hours, courses.title AS serviceTitle,
+      enrollments.student_id = ? AS isStudent,
+      CASE WHEN enrollments.student_id = ? THEN courses.instructor ELSE student.name END AS counterpart,
+      strftime('%Y-%m-%dT%H:%M:%fZ', enrollments.created_at) AS createdAt
+    FROM course_enrollments enrollments
+    JOIN courses ON courses.id = enrollments.course_id
+    JOIN users student ON student.id = enrollments.student_id
+    WHERE enrollments.student_id = ? OR enrollments.instructor_id = ?
+    ORDER BY enrollments.created_at DESC, enrollments.id DESC`,
+    userId,
+    userId,
+    userId,
+    userId,
+  );
+  const courseTransactions = courseRows.map((row) => ({
+    ...row,
+    id: `course-${row.id}`,
+    amount: row.isStudent ? -row.hours : row.hours,
+    type: row.isStudent ? 'spent' : 'earned',
+    label: row.isStudent ? 'Inscripción a curso' : 'Curso impartido',
+  }));
+  const transactions = [...serviceTransactions, ...courseTransactions].sort(
+    (first, second) => new Date(second.createdAt) - new Date(first.createdAt),
+  );
   return { balance, transactions };
 }
 
@@ -881,6 +1227,8 @@ export async function getAdminMetrics(db, adminId) {
       (SELECT COUNT(*) FROM users WHERE role = 'USUARIO' AND active = 1) AS activeUsers,
       (SELECT COUNT(*) FROM services WHERE active = 1) AS activeServices,
       (SELECT COUNT(*) FROM courses WHERE active = 1) AS activeCourses,
+      (SELECT COUNT(*) FROM course_enrollments) AS totalEnrollments,
+      (SELECT COALESCE(SUM(hours), 0) FROM course_enrollments) AS enrolledHours,
       (SELECT COUNT(*) FROM requests) AS totalRequests,
       (SELECT COUNT(*) FROM requests WHERE status = 'Completada') AS completedRequests,
       (SELECT COALESCE(SUM(hours), 0) FROM requests WHERE status = 'Completada') AS exchangedHours`,
@@ -946,11 +1294,10 @@ export async function getAdminReport(db, adminId, module, fromDate, toDate) {
   }
   if (module === 'Créditos') {
     return db.getAllAsync(
-      `SELECT r.id AS folio, s.title AS servicio, buyer.name AS solicitante,
-        tutor.name AS tutor, r.status AS estado, r.hours AS horas,
-        CASE WHEN r.status = 'Completada' THEN -r.hours
-          WHEN r.status IN ('Pendiente', 'En Proceso') THEN -r.hours
-          ELSE 0 END AS efectoSolicitante,
+      `SELECT r.id AS folio, 'Servicio' AS tipo, s.title AS actividad,
+        buyer.name AS usuario, tutor.name AS contraparte, r.status AS estado,
+        r.hours AS horas, CASE WHEN r.status IN ('Pendiente', 'En Proceso', 'Completada')
+          THEN -r.hours ELSE 0 END AS efectoSolicitante,
         CASE WHEN r.status = 'Completada' THEN r.hours ELSE 0 END AS efectoTutor,
         r.created_at AS fecha
       FROM requests r
@@ -958,7 +1305,36 @@ export async function getAdminReport(db, adminId, module, fromDate, toDate) {
       JOIN users buyer ON buyer.id = r.buyer_id
       JOIN users tutor ON tutor.id = r.tutor_id
       WHERE date(r.created_at) BETWEEN date(?) AND date(?)
-      ORDER BY r.created_at DESC, r.id DESC`,
+      UNION ALL
+      SELECT enrollments.id AS folio, 'Curso' AS tipo, courses.title AS actividad,
+        student.name AS usuario, COALESCE(instructor.name, 'Comunidad') AS contraparte,
+        'Inscrito' AS estado, enrollments.hours AS horas, -enrollments.hours AS efectoSolicitante,
+        CASE WHEN enrollments.instructor_id IS NULL THEN 0 ELSE enrollments.hours END AS efectoTutor,
+        enrollments.created_at AS fecha
+      FROM course_enrollments enrollments
+      JOIN courses ON courses.id = enrollments.course_id
+      JOIN users student ON student.id = enrollments.student_id
+      LEFT JOIN users instructor ON instructor.id = enrollments.instructor_id
+      WHERE date(enrollments.created_at) BETWEEN date(?) AND date(?)
+      ORDER BY fecha DESC, folio DESC`,
+      fromDate,
+      toDate,
+      fromDate,
+      toDate,
+    );
+  }
+  if (module === 'Cursos') {
+    return db.getAllAsync(
+      `SELECT enrollments.id AS folio, courses.title AS curso,
+        student.name AS estudiante,
+        COALESCE(instructor.name, 'Comunidad') AS instructor,
+        enrollments.hours AS horas, enrollments.created_at AS fecha
+      FROM course_enrollments enrollments
+      JOIN courses ON courses.id = enrollments.course_id
+      JOIN users student ON student.id = enrollments.student_id
+      LEFT JOIN users instructor ON instructor.id = enrollments.instructor_id
+      WHERE date(enrollments.created_at) BETWEEN date(?) AND date(?)
+      ORDER BY enrollments.created_at DESC, enrollments.id DESC`,
       fromDate,
       toDate,
     );
@@ -988,6 +1364,53 @@ export async function addCategory(db, adminId, name) {
   }
 }
 
+export async function updateCategory(db, adminId, categoryId, name) {
+  if (!Number.isInteger(categoryId) || categoryId < 1) {
+    throw new Error('Selecciona una categoría válida.');
+  }
+  const normalizedName = typeof name === 'string' ? name.trim() : '';
+  if (!normalizedName) throw new Error('Escribe el nombre de la categoría.');
+  if (normalizedName.length > 40) throw new Error('La categoría no puede superar 40 caracteres.');
+  await assertAdministrator(db, adminId);
+
+  const existing = await db.getFirstAsync(
+    'SELECT id FROM categories WHERE name = ? COLLATE NOCASE AND id != ?',
+    normalizedName,
+    categoryId,
+  );
+  if (existing) throw new Error('Ya existe una categoría con ese nombre.');
+
+  const result = await db.runAsync(
+    'UPDATE categories SET name = ? WHERE id = ?',
+    normalizedName,
+    categoryId,
+  );
+  if (result.changes === 0) throw new Error('No se encontró la categoría seleccionada.');
+}
+
+export async function deleteCategory(db, adminId, categoryId) {
+  if (!Number.isInteger(categoryId) || categoryId < 1) {
+    throw new Error('Selecciona una categoría válida.');
+  }
+  await assertAdministrator(db, adminId);
+
+  await db.withTransactionAsync(async () => {
+    const usage = await db.getFirstAsync(
+      `SELECT
+        (SELECT COUNT(*) FROM courses WHERE category_id = ?) +
+        (SELECT COUNT(*) FROM services WHERE category_id = ?) AS count`,
+      categoryId,
+      categoryId,
+    );
+    if (usage.count > 0) {
+      throw new Error('No puedes eliminar una categoría que tiene cursos o servicios asociados.');
+    }
+
+    const result = await db.runAsync('DELETE FROM categories WHERE id = ?', categoryId);
+    if (result.changes === 0) throw new Error('No se encontró la categoría seleccionada.');
+  });
+}
+
 export async function getCourseCategories(db) {
   return db.getAllAsync(
     `SELECT categories.id, categories.name, COUNT(courses.id) AS courseCount
@@ -1011,7 +1434,7 @@ export async function getCourses(db, userId = null, categoryId = null) {
   const rows = await db.getAllAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
-      courses.level, courses.modality,
+      courses.syllabus, courses.level, courses.modality,
       courses.created_by AS createdBy, users.name AS createdByName,
       categories.id AS categoryId, categories.name AS category,
       COALESCE((
@@ -1043,7 +1466,7 @@ export async function getCourseById(db, courseId, userId = null) {
   const row = await db.getFirstAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
-      courses.level, courses.modality,
+      courses.syllabus, courses.level, courses.modality, courses.created_by AS createdBy,
       categories.id AS categoryId, categories.name AS category,
       COALESCE((
         SELECT ROUND(AVG(course_ratings.rating), 1)
@@ -1062,15 +1485,86 @@ export async function getCourseById(db, courseId, userId = null) {
         SELECT 1 FROM course_favorites
         WHERE course_favorites.course_id = courses.id
           AND course_favorites.user_id = ?
-      ) AS isFavorite
+      ) AS isFavorite,
+      EXISTS (
+        SELECT 1 FROM course_enrollments
+        WHERE course_enrollments.course_id = courses.id
+          AND course_enrollments.student_id = ?
+      ) AS isEnrolled
     FROM courses
     JOIN categories ON categories.id = courses.category_id
     WHERE courses.id = ? AND courses.active = 1`,
     userId,
     userId,
+    userId,
     courseId,
   );
-  return row ? { ...row, isFavorite: Boolean(row.isFavorite) } : null;
+  return row
+    ? { ...row, isFavorite: Boolean(row.isFavorite), isEnrolled: Boolean(row.isEnrolled) }
+    : null;
+}
+
+export async function enrollInCourse(db, userId, courseId) {
+  if (!Number.isInteger(courseId) || courseId < 1) {
+    throw new Error('Selecciona un curso válido.');
+  }
+  await assertRegularUser(db, userId);
+
+  let enrollment;
+  await db.withTransactionAsync(async () => {
+    const course = await db.getFirstAsync(
+      `SELECT id, title, duration_hours AS hours, created_by AS instructorId
+      FROM courses WHERE id = ? AND active = 1`,
+      courseId,
+    );
+    if (!course) throw new Error('Este curso ya no está disponible.');
+    if (course.instructorId === userId) {
+      throw new Error('No puedes inscribirte en tu propio curso.');
+    }
+
+    const existing = await db.getFirstAsync(
+      'SELECT id FROM course_enrollments WHERE course_id = ? AND student_id = ?',
+      courseId,
+      userId,
+    );
+    if (existing) throw new Error('Ya estás inscrito en este curso.');
+
+    const student = await db.getFirstAsync(
+      'SELECT available FROM users WHERE id = ?',
+      userId,
+    );
+    if (!student || student.available < course.hours) {
+      throw new Error(`Necesitas ${course.hours} créditos disponibles para tomar este curso.`);
+    }
+
+    await db.runAsync(
+      `INSERT INTO course_enrollments (course_id, student_id, instructor_id, hours)
+      VALUES (?, ?, ?, ?)`,
+      course.id,
+      userId,
+      course.instructorId,
+      course.hours,
+    );
+    const debit = await db.runAsync(
+      'UPDATE users SET available = available - ? WHERE id = ? AND available >= ?',
+      course.hours,
+      userId,
+      course.hours,
+    );
+    if (debit.changes !== 1) {
+      throw new Error(`Necesitas ${course.hours} créditos disponibles para tomar este curso.`);
+    }
+    if (course.instructorId !== null) {
+      await db.runAsync(
+        'UPDATE users SET available = available + ?, total_earned = total_earned + ? WHERE id = ?',
+        course.hours,
+        course.hours,
+        course.instructorId,
+      );
+    }
+    enrollment = { courseTitle: course.title, hours: course.hours };
+  });
+  return enrollment;
 }
 
 export async function getCourseComments(db, courseId) {
@@ -1139,7 +1633,7 @@ export async function rateCourse(db, userId, courseId, rating) {
 }
 
 export async function getFavoriteCourses(db, userId) {
-  await assertCurrentUser(db, userId);
+  await assertRegularUser(db, userId);
   return db.getAllAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
@@ -1164,7 +1658,7 @@ export async function getFavoriteCourses(db, userId) {
 }
 
 export async function getOwnedCourses(db, userId) {
-  await assertCurrentUser(db, userId);
+  await assertRegularUser(db, userId);
   const rows = await db.getAllAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
@@ -1195,7 +1689,7 @@ export async function getOwnedCourses(db, userId) {
 }
 
 export async function toggleCourseFavorite(db, userId, courseId) {
-  await assertCurrentUser(db, userId);
+  await assertRegularUser(db, userId);
   let isFavorite;
   await db.withTransactionAsync(async () => {
     const favorite = await db.getFirstAsync(
@@ -1232,16 +1726,18 @@ async function insertCourse(db, userId, course, requiredRole) {
   if (!creator) throw new Error('La cuenta ya no está disponible para publicar cursos.');
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   const description = typeof input.description === 'string' ? input.description.trim() : '';
+  const syllabus = typeof input.syllabus === 'string' ? input.syllabus.trim() : '';
   const instructor = requiredRole === USER_ROLE
     ? creator.name
     : typeof input.instructor === 'string'
       ? input.instructor.trim()
       : '';
   const imageUrl = typeof input.imageUrl === 'string' ? input.imageUrl.trim() || null : null;
-  if (!title || !description || !instructor) {
-    throw new Error('Completa el título, la descripción y el instructor.');
+  if (!title || !description || !syllabus || !instructor) {
+    throw new Error('Completa el título, la descripción, el temario y el instructor.');
   }
   if (title.length > 100) throw new Error('El título no puede superar 100 caracteres.');
+  if (syllabus.length > 2000) throw new Error('El temario no puede superar 2000 caracteres.');
   if (!Number.isInteger(input.categoryId)) throw new Error('Selecciona una categoría.');
   if (!Number.isInteger(input.durationHours) || input.durationHours < 1 || input.durationHours > 100) {
     throw new Error('La duración debe estar entre 1 y 100 horas.');
@@ -1277,14 +1773,15 @@ async function insertCourse(db, userId, course, requiredRole) {
 
     await db.runAsync(
       `INSERT INTO courses
-        (category_id, title, description, instructor, image_url, duration_hours, level, modality, created_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (category_id, title, description, instructor, image_url, duration_hours, syllabus, level, modality, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       input.categoryId,
       title,
       description,
       instructor,
       imageUrl,
       input.durationHours,
+      syllabus,
       input.level.trim(),
       input.modality,
       sessionUser.id,
@@ -1300,12 +1797,23 @@ export async function createUserCourse(db, userId, course) {
   await insertCourse(db, userId, course, USER_ROLE);
 }
 
+async function assertCourseHasNoEnrollments(db, courseId) {
+  const enrollment = await db.getFirstAsync(
+    'SELECT 1 AS enrolled FROM course_enrollments WHERE course_id = ? LIMIT 1',
+    courseId,
+  );
+  if (enrollment) {
+    throw new Error('No se puede eliminar un curso que ya tiene personas inscritas.');
+  }
+}
+
 export async function deleteCourse(db, userId, courseId) {
   if (!Number.isInteger(courseId) || courseId < 1) {
     throw new Error('Selecciona un curso válido.');
   }
   await assertCurrentUser(db, userId);
   await db.withTransactionAsync(async () => {
+    await assertCourseHasNoEnrollments(db, courseId);
     const result = await db.runAsync(
       'DELETE FROM courses WHERE id = ? AND created_by = ?',
       courseId,
@@ -1322,13 +1830,16 @@ export async function adminDeleteCourse(db, adminId, courseId) {
     throw new Error('Selecciona un curso válido.');
   }
   await assertAdministrator(db, adminId);
-  const result = await db.runAsync('DELETE FROM courses WHERE id = ?', courseId);
-  if (result.changes === 0) throw new Error('No se encontró el curso seleccionado.');
+  await db.withTransactionAsync(async () => {
+    await assertCourseHasNoEnrollments(db, courseId);
+    const result = await db.runAsync('DELETE FROM courses WHERE id = ?', courseId);
+    if (result.changes === 0) throw new Error('No se encontró el curso seleccionado.');
+  });
 }
 
 export async function getServices(db) {
   return db.getAllAsync(
-    `SELECT s.id, s.title, s.description, s.hours, s.modality,
+    `SELECT s.id, s.title, s.description, s.syllabus, s.hours, s.modality,
       s.location, s.spots, u.name AS tutor, c.name AS category
     FROM services s
     JOIN users u ON u.id = s.owner_id
@@ -1344,6 +1855,7 @@ export async function getServiceById(db, serviceId) {
   }
   return db.getFirstAsync(
     `SELECT s.id, s.owner_id AS ownerId, s.title, s.description, s.hours,
+      s.syllabus,
       s.modality, s.location, s.availability_days AS availabilityDays,
       s.availability_hours AS availabilityHours, s.spots,
       u.name AS tutor, c.name AS category,
@@ -1380,7 +1892,11 @@ export async function addService(db, userId, service) {
   await assertRegularUser(db, userId);
   const title = service.title.trim();
   const description = service.description.trim();
-  if (!title || !description) throw new Error('Completa el título y la descripción.');
+  const syllabus = typeof service.syllabus === 'string' ? service.syllabus.trim() : '';
+  if (!title || !description || !syllabus) {
+    throw new Error('Completa el título, la descripción y el temario.');
+  }
+  if (syllabus.length > 2000) throw new Error('El temario no puede superar 2000 caracteres.');
   if (!Number.isInteger(service.categoryId)) throw new Error('Selecciona una categoría.');
   if (!Number.isInteger(service.hours) || service.hours < 1 || service.hours > 24) {
     throw new Error('La duración debe ser de 1 a 24 horas.');
@@ -1396,12 +1912,13 @@ export async function addService(db, userId, service) {
 
   const result = await db.runAsync(
     `INSERT INTO services
-      (owner_id, category_id, title, description, hours, modality, location)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      (owner_id, category_id, title, description, syllabus, hours, modality, location)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     userId,
     service.categoryId,
     title,
     description,
+    syllabus,
     service.hours,
     service.modality,
     service.location?.trim() || null,

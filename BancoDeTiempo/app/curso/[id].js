@@ -6,11 +6,13 @@ import { useAuth } from '../../contexts/AuthContext';
 import { goBackOrReplace } from '../../utils/navigation';
 import {
   addCourseComment,
+  enrollInCourse,
   getCourseById,
   getCourseComments,
   rateCourse,
   toggleCourseFavorite,
 } from '../../services/database';
+import { USER_ROLE } from '../../utils/roles';
 
 function parseCourseId(value) {
   const parsed = Number(Array.isArray(value) ? value[0] : value);
@@ -21,7 +23,7 @@ export default function DetalleCursoRoute() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const courseId = parseCourseId(id);
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +34,7 @@ export default function DetalleCursoRoute() {
   const [commentText, setCommentText] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
   const [ratingBusy, setRatingBusy] = useState(false);
+  const [enrollBusy, setEnrollBusy] = useState(false);
 
   const loadCourse = useCallback(async () => {
     setLoading(true);
@@ -99,6 +102,35 @@ export default function DetalleCursoRoute() {
     }
   }
 
+  async function enroll() {
+    if (!user || user.role !== USER_ROLE || !courseId) {
+      router.push('/login');
+      return;
+    }
+    setEnrollBusy(true);
+    setFeedback(null);
+    try {
+      const enrollment = await enrollInCourse(db, user.id, courseId);
+      await loadCourse();
+      setFeedback({
+        type: 'success',
+        text: `Inscripción confirmada. Se cobraron ${enrollment.hours} horas.`,
+      });
+      try {
+        await refreshUser();
+      } catch (refreshError) {
+        setFeedback({
+          type: 'error',
+          text: `Tu inscripción y el cobro quedaron registrados, pero no se pudo actualizar tu sesión: ${refreshError.message}`,
+        });
+      }
+    } catch (enrollError) {
+      setFeedback({ type: 'error', text: enrollError.message });
+    } finally {
+      setEnrollBusy(false);
+    }
+  }
+
   async function submitComment() {
     if (!user || !courseId) {
       router.push('/login');
@@ -149,8 +181,10 @@ export default function DetalleCursoRoute() {
       commentText={commentText}
       commentBusy={commentBusy}
       ratingBusy={ratingBusy}
+      enrollBusy={enrollBusy}
       onBack={() => goBackOrReplace(router, '/cursos')}
       onLogin={() => router.push('/login')}
+      onEnroll={enroll}
       onToggleFavorite={toggleFavorite}
       onChangeComment={setCommentText}
       onSubmitComment={submitComment}

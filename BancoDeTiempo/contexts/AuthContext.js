@@ -8,7 +8,6 @@ import React, {
 } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
 import {
-  createFirstAdmin,
   getCurrentUser,
   loginUser,
   logoutUser,
@@ -52,12 +51,6 @@ export function AuthProvider({ children }) {
     return currentUser;
   }, [db]);
 
-  const createAdmin = useCallback(async (credentials) => {
-    const currentUser = await createFirstAdmin(db, credentials);
-    setUser(currentUser);
-    return currentUser;
-  }, [db]);
-
   const refreshUser = useCallback(async () => {
     const currentUser = await getCurrentUser(db);
     setUser(currentUser);
@@ -70,8 +63,8 @@ export function AuthProvider({ children }) {
   }, [db]);
 
   const value = useMemo(
-    () => ({ user, ready, error, register, login, createAdmin, refreshUser, logout }),
-    [user, ready, error, register, login, createAdmin, refreshUser, logout],
+    () => ({ user, ready, error, register, login, refreshUser, logout }),
+    [user, ready, error, register, login, refreshUser, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

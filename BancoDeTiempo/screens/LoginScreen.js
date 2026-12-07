@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Page, T, Card, Btn, Chips, Input, C } from '../components/UI';
+import { Page, T, Card, GradientCard, Btn, Chips, Input, C } from '../components/UI';
 
 export default function LoginScreen({
   onSubmit,
   onGuest,
   onForgotPassword,
-  canRegisterAdmin = false,
   busy,
   error,
 }) {
@@ -32,7 +31,10 @@ export default function LoginScreen({
 
   return (
     <Page>
-      <Card style={{ backgroundColor: C.blue, padding: 24, marginTop: 16 }}>
+      <GradientCard
+        colors={['#17316f', '#3e69bd']}
+        style={{ padding: 24, marginTop: 16 }}
+      >
         <View
           accessible
           accessibilityLabel="Logo de Banco de Tiempo"
@@ -78,7 +80,7 @@ export default function LoginScreen({
         <T color="white" style={{ marginTop: 8 }}>
           Comparte lo que sabes y aprende de tu comunidad. 1 hora = 1 crédito.
         </T>
-      </Card>
+      </GradientCard>
       <Card>
         <T size={21} bold style={{ marginBottom: 8 }}>
           {registering
@@ -98,9 +100,7 @@ export default function LoginScreen({
             />
             <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
               {adminLogin
-                ? canRegisterAdmin === true
-                  ? 'Aún no hay administrador. Registra primero una cuenta nueva con el rol Administrador.'
-                  : 'Inicia sesión con el correo y contraseña de tu cuenta administradora.'
+                ? 'Inicia sesión con el correo y la contraseña de una cuenta administradora.'
                 : 'Inicia sesión con tu cuenta de usuario normal.'}
             </T>
           </>
@@ -121,18 +121,11 @@ export default function LoginScreen({
               items={['Usuario', 'Administrador']}
               selected={creatingAdmin ? 1 : 0}
               color={C.blue}
-              onSelect={(index) => {
-                setCreatingAdmin(index === 1);
-                setAdminLogin(false);
-              }}
+              onSelect={(index) => setCreatingAdmin(index === 1)}
             />
             {creatingAdmin ? (
-              <T size={12} color={C.muted} style={{ marginBottom: 8 }}>
-                {canRegisterAdmin === null
-                  ? 'Verificando si ya existe un administrador...'
-                  : canRegisterAdmin
-                    ? 'Solo se permite un administrador inicial. Si este correo ya tiene una cuenta normal, se convertirá al validar su contraseña.'
-                    : 'Ya existe un administrador. No es posible registrar otra cuenta administradora.'}
+              <T size={12} color="#9b3d16" style={{ marginBottom: 8 }}>
+                Cualquiera puede elegir esta opción. La cuenta tendrá acceso completo al panel administrativo.
               </T>
             ) : null}
           </>
@@ -152,7 +145,7 @@ export default function LoginScreen({
           secureTextEntry
           accessibilityLabel="Contraseña"
         />
-        {registering && creatingAdmin ? (
+        {registering ? (
           <Input
             placeholder="Confirmar contraseña"
             value={passwordConfirmation}
@@ -166,12 +159,12 @@ export default function LoginScreen({
             {error}
           </T>
         ) : null}
-        <Btn color={C.blue} onPress={submit} disabled={busy}>
+        <Btn color={C.blue} gradient onPress={submit} disabled={busy}>
           {busy
             ? 'Procesando...'
             : registering
               ? creatingAdmin
-                ? 'Crear administrador'
+                ? 'Crear cuenta administradora'
                 : 'Crear cuenta'
               : 'Iniciar sesión'}
         </Btn>

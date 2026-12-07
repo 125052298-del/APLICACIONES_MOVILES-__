@@ -44,10 +44,16 @@ function PerfilContent() {
       setProfileCourses({ userId: null, favorites: [], owned: [], services: [] });
       return;
     }
+    if (user.role !== USER_ROLE) {
+      setProfileCourses({ userId: user.id, favorites: [], owned: [], services: [] });
+      setCourseFeedback(null);
+      return;
+    }
+
     const [favorites, owned, services] = await Promise.all([
       getFavoriteCourses(db, user.id),
       getOwnedCourses(db, user.id),
-      user.role === USER_ROLE ? getOwnedServices(db, user.id) : Promise.resolve([]),
+      getOwnedServices(db, user.id),
     ]);
     setProfileCourses({ userId: user.id, favorites, owned, services });
     setCourseFeedback(null);

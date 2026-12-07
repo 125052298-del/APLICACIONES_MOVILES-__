@@ -15,6 +15,7 @@ export default function PublicarCursoScreen({
 }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [syllabus, setSyllabus] = useState('');
   const [categoryId, setCategoryId] = useState(null);
   const [durationHours, setDurationHours] = useState('2');
   const [level, setLevel] = useState(LEVELS[0]);
@@ -30,6 +31,7 @@ export default function PublicarCursoScreen({
     const created = await onSubmit({
       title,
       description,
+      syllabus,
       categoryId: categoryId ?? categories[0]?.id,
       durationHours: Number(durationHours),
       level,
@@ -39,6 +41,7 @@ export default function PublicarCursoScreen({
     if (created) {
       setTitle('');
       setDescription('');
+      setSyllabus('');
       setDurationHours('2');
       setImageUrl('');
     }
@@ -79,6 +82,14 @@ export default function PublicarCursoScreen({
           onChangeText={setDescription}
           multiline
           maxLength={1200}
+        />
+        <T bold>Temario por módulos</T>
+        <Input
+          placeholder={'Módulo 1: Conceptos básicos\nMódulo 2: Práctica guiada\nMódulo 3: Proyecto final'}
+          value={syllabus}
+          onChangeText={setSyllabus}
+          multiline
+          maxLength={2000}
         />
         <T bold>Instructor</T>
         <T color={C.muted} style={{ marginTop: 5, marginBottom: 10 }}>
@@ -124,7 +135,8 @@ export default function PublicarCursoScreen({
             busy ||
             categories.length === 0 ||
             !title.trim() ||
-            !description.trim()
+            !description.trim() ||
+            !syllabus.trim()
           }
         >
           {busy ? 'Publicando...' : 'Publicar curso'}

@@ -6,11 +6,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { Page, T, Card } from '../components/UI';
 import { ADMIN_ROLE, getRoleHomeRoute } from '../utils/roles';
 import {
-  adminDeleteCourse,
   addCategory,
   addCourse,
+  deleteCategory,
   getCategories,
-  getCourses,
+  updateCategory,
 } from '../services/database';
 
 export default function AdminRoute() {
@@ -18,7 +18,6 @@ export default function AdminRoute() {
   const router = useRouter();
   const { user, ready } = useAuth();
   const [categories, setCategories] = useState([]);
-  const [courses, setCourses] = useState([]);
   const [loadingContent, setLoadingContent] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
@@ -27,12 +26,7 @@ export default function AdminRoute() {
     if (!user || user.role !== ADMIN_ROLE) return;
     setLoadingContent(true);
     try {
-      const [availableCategories, availableCourses] = await Promise.all([
-        getCategories(db),
-        getCourses(db, user.id),
-      ]);
-      setCategories(availableCategories);
-      setCourses(availableCourses);
+      setCategories(await getCategories(db));
     } finally {
       setLoadingContent(false);
     }
@@ -62,13 +56,13 @@ export default function AdminRoute() {
     }
   }
 
-  async function createCourse(course) {
+  async function editCategory(categoryId, name) {
     setBusy(true);
     setMessage(null);
     try {
-      await addCourse(db, user.id, course);
+      await updateCategory(db, user.id, categoryId, name);
       await loadContent();
-      setMessage({ type: 'success', text: 'Curso publicado correctamente.' });
+      setMessage({ type: 'success', text: 'Categoría actualizada.' });
       return true;
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
@@ -78,13 +72,28 @@ export default function AdminRoute() {
     }
   }
 
-  async function removeCourse(course) {
+  async function removeCategory(categoryId) {
     setBusy(true);
     setMessage(null);
     try {
-      await adminDeleteCourse(db, user.id, course.id);
+      await deleteCategory(db, user.id, categoryId);
       await loadContent();
-      setMessage({ type: 'success', text: 'El curso se eliminó del catálogo.' });
+      setMessage({ type: 'success', text: 'Categoría eliminada.' });
+      return true;
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createCourse(course) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await addCourse(db, user.id, course);
+      setMessage({ type: 'success', text: 'Curso publicado correctamente.' });
       return true;
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
@@ -107,9 +116,7 @@ export default function AdminRoute() {
   return (
     <AdminScreen
       categories={categories}
-      courses={courses}
       loadingContent={loadingContent}
-      currentUserId={user.id}
       busy={busy}
       message={message}
       onBack={() => router.replace('/(tabs)/perfil')}
@@ -120,9 +127,9 @@ export default function AdminRoute() {
         if (label === 'Reportes') router.push('/reportes');
       }}
       onAddCategory={createCategory}
+      onUpdateCategory={editCategory}
+      onDeleteCategory={removeCategory}
       onAddCourse={createCourse}
-      onDeleteCourse={removeCourse}
-      onViewCourseDetails={(course) => router.push(`/curso/${course.id}`)}
     />
   );
 }

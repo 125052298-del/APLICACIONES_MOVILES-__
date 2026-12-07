@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Page, T, Card, Btn, Row, Chips, Heading, C } from '../components/UI';
+import { Page, T, Card, GradientCard, Btn, Row, Chips, Heading, C } from '../components/UI';
 
 export default function MonederoScreen({
   balance,
@@ -23,17 +23,17 @@ export default function MonederoScreen({
         <Card><T color="#b42318">{feedback}</T></Card>
       ) : null}
       {balance ? (
-        <Card>
+        <GradientCard colors={['#087f75', '#1cbb91']}>
           <Row>
-            <T size={32} bold color={C.green}>{balance.available} créditos</T>
-            <T color={C.muted} style={{ textAlign: 'right' }}>
+            <T size={32} bold color="white">{balance.available} créditos</T>
+            <T color="#e5fff7" style={{ textAlign: 'right' }}>
               En reserva {balance.reserved}
             </T>
           </Row>
-          <T color={C.green} bold style={{ marginTop: 8 }}>
+          <T color="white" bold style={{ marginTop: 8 }}>
             Total ganado: {balance.totalEarned} créditos
           </T>
-        </Card>
+        </GradientCard>
       ) : null}
       <Chips
         items={['Todos', '+ Abonos', '- Cargos']}
@@ -66,12 +66,12 @@ export default function MonederoScreen({
           <T color={C.muted}>
             {transactions.length
               ? 'No hay movimientos para este filtro.'
-              : 'Todavía no tienes actividad de intercambios.'}
+              : 'Todavía no tienes movimientos.'}
           </T>
         </Card>
       ) : null}
       <T color={C.muted} size={12} style={{ textAlign: 'center' }}>
-        Los movimientos se derivan de tus intercambios guardados en este dispositivo.
+        Aquí aparecen los cursos que tomas y tus intercambios de servicios.
       </T>
     </Page>
   );

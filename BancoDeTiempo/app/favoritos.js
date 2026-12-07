@@ -2,14 +2,24 @@ import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import FavoritosScreen from '../screens/FavoritosScreen';
+import RoleGuard from '../components/RoleGuard';
 import { useAuth } from '../contexts/AuthContext';
 import { goBackOrReplace } from '../utils/navigation';
+import { USER_ROLE } from '../utils/roles';
 import {
   getFavoriteCourses,
   toggleCourseFavorite,
 } from '../services/database';
 
 export default function FavoritosRoute() {
+  return (
+    <RoleGuard allowedRoles={[USER_ROLE]}>
+      <FavoritosContent />
+    </RoleGuard>
+  );
+}
+
+function FavoritosContent() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { user } = useAuth();

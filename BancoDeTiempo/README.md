@@ -37,9 +37,9 @@ La base `banco-de-tiempo.db` se crea o actualiza automáticamente al iniciar. SQ
 
 ## Roles y cursos creados
 
-El sistema tiene dos roles de cuenta: `USUARIO` y `ADMIN`. Los usuarios acceden a las pestañas de servicios e intercambios; los administradores llegan al panel administrativo. Las rutas y las operaciones de escritura vuelven a validar la sesión y el rol en la capa SQLite. El modo invitado solo permite explorar.
+El sistema tiene dos roles de cuenta: `USUARIO` y `ADMIN`. Los usuarios acceden a cursos, servicios e intercambios; los administradores llegan al panel administrativo. Las rutas y las operaciones de escritura vuelven a validar la sesión y el rol en la capa SQLite. El modo invitado solo permite explorar.
 
-Los cursos nuevos guardan el identificador de su creador en `courses.created_by` y aparecen en “Mis cursos publicados” del perfil de esa cuenta. Al actualizar una base existente, la migración agrega esa relación si falta, sin borrar cursos ni asignar los cursos antiguos cuyo creador no se puede determinar con seguridad.
+Los cursos nuevos guardan el identificador de su creador en `courses.created_by`. Los cursos publicados por usuarios normales aparecen en “Mis cursos publicados” de su perfil. Al actualizar una base existente, la migración agrega esa relación si falta, sin borrar cursos ni asignar los cursos antiguos cuyo creador no se puede determinar con seguridad.
 
 ## Funciones
 
@@ -52,24 +52,36 @@ Los cursos nuevos guardan el identificador de su creador en `courses.created_by`
 - Ajustes para actualizar nombre, correo y contraseña con verificación de contraseña actual. La recuperación por correo no está disponible porque no hay servidor de identidad; la pantalla de recuperación lo indica sin fingir que envía mensajes.
 - Habilidades y horarios disponibles guardados en SQLite y editables por su propietario. El horario puede configurarse al publicar o desde el perfil.
 - Veintiocho cursos iniciales con imágenes, organizados por categorías, con búsqueda y favoritos. La migración v7 agrega doce cursos a instalaciones existentes sin duplicar los ya sembrados. La pestaña **Catálogo** muestra todos los cursos activos y también los servicios de la comunidad.
-- Las cuentas normales pueden publicar cursos con título, categoría, descripción, duración, nivel, modalidad e imagen opcional. El instructor se toma del nombre de la cuenta; los cursos se guardan en SQLite y aparecen en Catálogo y en “Mis cursos publicados” con la misma tarjeta que los cursos iniciales.
-- Detalle de cada curso disponible al pulsar su tarjeta desde Catálogo, favoritos o el perfil. Inicio conserva el acceso a explorar cursos sin mostrar tarjetas de cursos al final de la pantalla. El botón de regreso conserva la pantalla de origen y usa el catálogo como alternativa al abrir un enlace directo. El perfil muestra los cursos favoritos y creados por la cuenta, permite abrir sus detalles y eliminar únicamente los propios. También muestra los servicios publicados por la cuenta normal y permite retirarlos del catálogo, conservando el historial si ya tuvieron intercambios.
+- Las cuentas normales pueden publicar cursos con título, categoría, descripción, temario, duración, nivel, modalidad e imagen opcional. El instructor se toma del nombre de la cuenta; los cursos se guardan en SQLite y aparecen en Catálogo y en “Mis cursos publicados” con la misma tarjeta que los cursos iniciales.
+- Al inscribirse a un curso se descuentan sus horas del saldo en una transacción SQLite; cuando hay instructor vinculado, recibe los créditos. Se impiden inscripciones repetidas, del creador y con saldo insuficiente, y el monedero registra el movimiento.
+- Detalle de cada curso disponible al pulsar su tarjeta desde Inicio, Catálogo, favoritos o el perfil. Inicio conserva su diseño original y muestra cursos disponibles. El botón de regreso conserva la pantalla de origen y usa el catálogo como alternativa al abrir un enlace directo. El perfil de usuario muestra sus cursos favoritos y publicados, permite abrir sus detalles y eliminar únicamente los propios. Los administradores no ven ni gestionan favoritos o cursos personales desde el perfil. También muestra los servicios publicados por la cuenta normal y permite retirarlos del catálogo, conservando el historial si ya tuvieron intercambios.
 - Las calificaciones de 1 a 5 estrellas y los comentarios de cursos se guardan en SQLite y aparecen en el detalle y el catálogo. Cada cuenta puede actualizar su calificación y publicar comentarios con su nombre; solo cuentas de la misma instalación ven las aportaciones entre sí. No se inventan comentarios de demostración.
-- Acceso de administrador disponible desde la pantalla inicial: permite crear el primer administrador si no existe o iniciar sesión con las credenciales del administrador existente.
-- El registro permite elegir entre usuario y administrador. Por seguridad, solo se permite crear el primer administrador de la instalación; después, la opción de administrador queda reservada al inicio de sesión.
+- Durante el registro se puede elegir `USUARIO` o `ADMIN`. Cualquier persona que pueda registrarse puede elegir ADMIN y acceder a las herramientas administrativas; es una opción para esta demostración local, no apropiada para una instalación pública. Los administradores también pueden conceder o retirar roles desde Gestión de usuarios, que protege la última cuenta administradora activa.
 - Al iniciar sesión se elige Usuario o Administrador; la selección debe coincidir con el rol guardado en SQLite y determina la vista de destino.
 - La barra inferior permanece visible en todas las pantallas. Invitados y usuarios ven Inicio, Catálogo, Publicar, Intercambios y Perfil; Publicar e Intercambios piden iniciar sesión. Administradores ven su navegación de gestión.
-- Panel administrador para agregar categorías y cursos sin títulos duplicados, revisar y filtrar el catálogo, y moderar cualquier curso. La pantalla Gestión de usuarios permite buscar cuentas y suspender o reactivar usuarios normales; las cuentas admin no se pueden suspender desde ahí.
-- Métricas y reportes del panel consultan SQLite y están protegidos para administradores. Los reportes filtran por fechas y módulo, y se exportan como CSV (descarga en web; compartir texto CSV en móvil).
-- Visor aislado disponible en `/ui-preview` con todos los componentes de pantalla de `screens/` (28 entradas, con Perfil separado para usuario y administrador). Permite recorrerlos sin iniciar sesión y usa datos de muestra en memoria; los prototipos visuales no ejecutan operaciones ni escriben en la base real.
+- Panel administrador para crear, renombrar y eliminar categorías (si no tienen cursos o servicios asociados) y publicar cursos sin títulos duplicados. El panel ya no muestra la lista del catálogo; el acceso al catálogo es una pantalla separada. Gestión de usuarios permite buscar cuentas, suspender o reactivar usuarios, y asignar o retirar el rol de administrador.
+- Métricas y reportes del panel consultan SQLite y están protegidos para administradores. Incluyen actividad de servicios, inscripciones y créditos de cursos; los reportes filtran por fechas y módulo, y se exportan como CSV (descarga en web; compartir texto CSV en móvil).
+- Visor aislado disponible en `/ui-preview` con las interfaces de `screens/`. Permite recorrerlas sin iniciar sesión ni inicializar o consultar SQLite; usa datos de muestra en memoria y no ejecuta operaciones reales.
 - Navegación inferior con Expo Router.
 
-La primera cuenta administradora se crea desde el registro cuando aún no existe; después, el rol admin no se puede autoasignar. No hay un correo ni una contraseña de administrador predeterminados: al crear la primera cuenta admin, quien la registra elige esas credenciales. Las imágenes de muestra se descargan desde Unsplash y requieren Internet; si una imagen no carga, se muestra un ícono de respaldo. Los créditos y cuentas son propios de cada instalación; esta aplicación no sincroniza datos entre dispositivos. Los datos se guardan localmente y no están cifrados como una base de datos del sistema bancario.
+La base incluye cuentas, cursos, servicios y solicitudes ficticias para demostración. Las credenciales de abajo son públicas, solo para pruebas locales; no las reutilices ni las uses para datos reales. Cada dispositivo/navegador tiene su propia base.
+
+| Rol | Correo | Contraseña |
+| --- | --- | --- |
+| Administrador | `admin.central@example.test` | `TiempoDemo2026!` |
+| Administrador | `admin.secundario@example.test` | `TiempoDemo2026!` |
+| Usuario | `carlos.mendoza@example.test` | `TiempoDemo2026!` |
+| Usuario | `ana.ruiz@example.test` | `TiempoDemo2026!` |
+| Usuario | `pablo.rios@example.test` | `TiempoDemo2026!` |
+| Usuario | `sofia.lopez@example.test` | `TiempoDemo2026!` |
+| Usuario | `valeria.cruz@example.test` | `TiempoDemo2026!` |
+
+Las imágenes de muestra se descargan desde Unsplash y requieren Internet; si una imagen no carga, se muestra un ícono de respaldo. Los créditos y cuentas son propios de cada instalación; esta aplicación no sincroniza datos entre dispositivos. Los datos se guardan localmente y no están cifrados como una base de datos del sistema bancario.
 
 ## Probar roles y administración
 
-1. En una instalación sin administrador, abre **Crear una cuenta nueva**, selecciona **Administrador** y completa nombre, correo y contraseña. El primer admin será autenticado y llegará al panel.
-2. Desde el panel, crea una categoría o curso y abre **Gestionar usuarios** para buscar una cuenta normal y suspenderla/reactivarla. Una cuenta suspendida no puede iniciar sesión ni ejecutar operaciones SQLite protegidas.
-3. Cierra sesión, registra una cuenta como **Usuario**, elige **Usuario** en el login y verifica que llega a la navegación normal. Para admin, elige **Administrador**; la cuenta debe tener ese rol en SQLite.
-4. Usa `/ui-preview` para inspeccionar interfaces sin modificar los datos guardados.
-5. Para probar intercambios, crea un usuario que publique un servicio y otro usuario que lo solicite desde Catálogo. Propón una fecha futura; luego acepta/rechaza como tutor, abre el chat, completa la sesión y guarda una reseña como solicitante.
+1. Inicia sesión con cualquiera de las cuentas de prueba y usa **Gestión de usuarios** para otorgar o retirar permisos de administrador; la última cuenta admin activa no se puede degradar.
+2. Desde el panel, prueba el alta/edición/eliminación de categorías y los reportes. Las categorías con cursos o servicios asociados no se eliminan.
+3. Usa `/ui-preview` para inspeccionar interfaces sin iniciar sesión ni modificar datos.
+4. Para probar un curso, inicia sesión como usuario y pulsa **Tomar curso**. Comprueba el cargo en el monedero y, si aplica, el abono al instructor.
+5. Para probar un intercambio, usa un usuario que publique un servicio y otro que lo solicite desde Catálogo. Propón fecha y hora; luego acepta o rechaza como tutor, abre el chat, completa la sesión y guarda una reseña como solicitante.

@@ -68,6 +68,20 @@ export default function DetalleUsuarioScreen({
             <T bold>Descripción</T>
             <T color={C.muted} style={{ marginTop: 6 }}>{service.description}</T>
           </Card>
+          <Card>
+            <T bold>Temario o actividades</T>
+            {service.syllabus ? (
+              service.syllabus.split('\n').filter(Boolean).map((item, index) => (
+                <T key={`${index}-${item}`} color={C.muted} style={{ marginTop: 8 }}>
+                  {item}
+                </T>
+              ))
+            ) : (
+              <T color={C.muted} style={{ marginTop: 6 }}>
+                El instructor todavía no ha agregado un temario.
+              </T>
+            )}
+          </Card>
           <Heading right={`${service.reviewCount} ${service.reviewCount === 1 ? 'reseña' : 'reseñas'}`}>
             Opiniones
           </Heading>

@@ -11,6 +11,7 @@ export default function PublicarScreen({
 }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [syllabus, setSyllabus] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [hours, setHours] = useState('1');
   const [modality, setModality] = useState('En Línea');
@@ -26,6 +27,7 @@ export default function PublicarScreen({
     onSubmit({
       title,
       description,
+      syllabus,
       categoryId: Number(categoryId || categories[0]?.id),
       hours: Number(hours),
       modality,
@@ -69,6 +71,14 @@ export default function PublicarScreen({
           multiline
           maxLength={2000}
         />
+        <T bold>Temario o actividades de la sesión</T>
+        <Input
+          placeholder={'Actividad 1: Preparación\nActividad 2: Práctica guiada\nActividad 3: Cierre'}
+          value={syllabus}
+          onChangeText={setSyllabus}
+          multiline
+          maxLength={2000}
+        />
         <T bold>Duración (horas y créditos)</T>
         <Input
           placeholder="1"
@@ -96,7 +106,7 @@ export default function PublicarScreen({
         ) : null}
         <Btn
           onPress={submit}
-          disabled={busy || categories.length === 0 || !title.trim() || !description.trim()}
+          disabled={busy || categories.length === 0 || !title.trim() || !description.trim() || !syllabus.trim()}
         >
           {busy ? 'Publicando...' : 'Publicar servicio'}
         </Btn>

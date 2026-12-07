@@ -85,7 +85,7 @@ export default function SolicitudScreen({
               </T>
             ) : null}
           </Card>
-          <Btn onPress={onSubmit} disabled={!canSubmit}>
+          <Btn gradient onPress={onSubmit} disabled={!canSubmit}>
             {busy ? 'Enviando...' : 'Confirmar y enviar solicitud'}
           </Btn>
         </>

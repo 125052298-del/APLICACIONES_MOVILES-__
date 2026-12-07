@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Page, T, Row, Search, Chips, Card, Btn, C } from '../components/UI';
 import CourseCard from '../components/CourseCard';
+import { ADMIN_ROLE, USER_ROLE } from '../utils/roles';
 
 export default function CursosScreen({
   courses = [],
@@ -34,15 +35,24 @@ export default function CursosScreen({
       <Btn outline color={C.blue} onPress={onBack}>Volver</Btn>
       <T bold size={23}>Cursos para aprender</T>
       <T color={C.muted} style={{ marginTop: 4 }}>
-        Explora cursos cortos de la comunidad y guarda los que te interesan.
+        {user?.role === ADMIN_ROLE
+          ? 'Explora los cursos disponibles de la comunidad.'
+          : 'Explora cursos cortos de la comunidad y guarda los que te interesan.'}
       </T>
       <Row style={{ marginTop: 8 }}>
-        <Btn outline color={C.blue} style={{ flex: 1 }} onPress={() => onNavigate('Categorías')}>
+        <Btn
+          outline
+          color={C.blue}
+          style={{ flex: user?.role === USER_ROLE ? 1 : undefined }}
+          onPress={() => onNavigate('Categorías')}
+        >
           Categorías
         </Btn>
-        <Btn outline color="#d94b67" style={{ flex: 1, marginLeft: 8 }} onPress={() => onNavigate('Favoritos')}>
-          Favoritos
-        </Btn>
+        {user?.role === USER_ROLE ? (
+          <Btn outline color="#d94b67" style={{ flex: 1, marginLeft: 8 }} onPress={() => onNavigate('Favoritos')}>
+            Favoritos
+          </Btn>
+        ) : null}
       </Row>
       <Search
         placeholder="Buscar cursos, tema o instructor"

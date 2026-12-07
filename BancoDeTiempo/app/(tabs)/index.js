@@ -8,6 +8,7 @@ import { USER_ROLE } from '../../utils/roles';
 import {
   getCourses,
   getServices,
+  toggleCourseFavorite,
 } from '../../services/database';
 
 export default function HomeRoute() {
@@ -38,10 +39,27 @@ function HomeContent() {
   useFocusEffect(
     useCallback(() => {
       loadContent().catch((error) =>
-        setFeedback({ type: 'error', text: `No se pudieron cargar los servicios: ${error.message}` }),
+        setFeedback({ type: 'error', text: `No se pudieron cargar los cursos: ${error.message}` }),
       );
     }, [loadContent]),
   );
+
+  async function toggleFavorite(course) {
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    try {
+      const isFavorite = await toggleCourseFavorite(db, user.id, course.id);
+      await loadContent();
+      setFeedback({
+        type: 'success',
+        text: isFavorite ? 'Curso guardado en favoritos.' : 'Curso quitado de favoritos.',
+      });
+    } catch (error) {
+      setFeedback({ type: 'error', text: error.message });
+    }
+  }
 
   function navigate(label) {
     const paths = {
@@ -66,6 +84,8 @@ function HomeContent() {
       services={services}
       courses={courses}
       onNavigate={navigate}
+      onToggleFavorite={toggleFavorite}
+      onViewDetails={(course) => router.push(`/curso/${course.id}`)}
       onRequest={(service) => router.push(`/servicio/${service.id}`)}
       feedback={feedback}
     />

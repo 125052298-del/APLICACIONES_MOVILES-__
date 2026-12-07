@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import LoginScreen from '../screens/LoginScreen';
 import { useAuth } from '../contexts/AuthContext';
-import { getAdminCount } from '../services/database';
 import {
   ADMIN_ROLE,
   getRoleHomeRoute,
@@ -13,29 +11,13 @@ import {
 
 export default function LoginRoute() {
   const router = useRouter();
-  const db = useSQLiteContext();
-  const { user, login, register, createAdmin } = useAuth();
+  const { user, login, register } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [canRegisterAdmin, setCanRegisterAdmin] = useState(null);
 
   useEffect(() => {
     if (user && isKnownRole(user.role)) router.replace(getRoleHomeRoute(user));
   }, [router, user]);
-
-  useEffect(() => {
-    let active = true;
-    getAdminCount(db)
-      .then((count) => {
-        if (active) setCanRegisterAdmin(count === 0);
-      })
-      .catch((loadError) => {
-        if (active) setError(loadError.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [db]);
 
   async function submit({
     mode,
@@ -58,7 +40,7 @@ export default function LoginRoute() {
       setError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
-    if (mode === 'register' && isAdmin && password !== passwordConfirmation) {
+    if (mode === 'register' && password !== passwordConfirmation) {
       setError('Las contraseñas no coinciden.');
       return;
     }
@@ -66,10 +48,13 @@ export default function LoginRoute() {
     setBusy(true);
     try {
       let authenticatedUser;
-      if (mode === 'register' && isAdmin) {
-        authenticatedUser = await createAdmin({ name, email, password });
-      } else if (mode === 'register') {
-        authenticatedUser = await register({ name, email, password });
+      if (mode === 'register') {
+        authenticatedUser = await register({
+          name,
+          email,
+          password,
+          role: isAdmin ? ADMIN_ROLE : USER_ROLE,
+        });
       } else {
         authenticatedUser = await login({
           email,
@@ -92,7 +77,6 @@ export default function LoginRoute() {
       onForgotPassword={() => router.push('/recuperar-password')}
       busy={busy}
       error={error}
-      canRegisterAdmin={canRegisterAdmin}
     />
   );
 }

@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
+import { Alert } from 'react-native';
 import { Page, T, Card, Btn, Row, Search, Heading, C } from '../components/UI';
 
 export default function GestionScreen({
   users = [],
+  currentUserId,
   loading = false,
   busy = false,
   message,
   onBack,
   onSetActive,
+  onSetRole,
 }) {
   const [query, setQuery] = useState('');
   const visibleUsers = users.filter((user) =>
@@ -21,7 +24,7 @@ export default function GestionScreen({
       <Btn outline color={C.blue} onPress={onBack}>Volver al panel</Btn>
       <Heading>Gestión de usuarios</Heading>
       <T color={C.muted} style={{ marginBottom: 8 }}>
-        Consulta las cuentas y suspende o reactiva usuarios normales. Las cuentas administradoras no se modifican aquí.
+        Suspende usuarios y asigna o retira permisos de administrador. Debe quedar al menos una cuenta administradora activa.
       </T>
       {message ? (
         <Card>
@@ -56,6 +59,32 @@ export default function GestionScreen({
                 disabled={busy}
               >
                 {user.active ? 'Suspender cuenta' : 'Reactivar cuenta'}
+              </Btn>
+            ) : null}
+            {user.id !== currentUserId ? (
+              <Btn
+                outline
+                color={user.role === 'ADMIN' ? C.purple : C.blue}
+                onPress={() => {
+                  const role = user.role === 'ADMIN' ? 'USUARIO' : 'ADMIN';
+                  Alert.alert(
+                    role === 'ADMIN' ? 'Asignar administrador' : 'Retirar permisos',
+                    role === 'ADMIN'
+                      ? `¿Conceder permisos de administrador a ${user.name}?`
+                      : `¿Retirar los permisos de administrador de ${user.name}?`,
+                    [
+                      { text: 'Cancelar', style: 'cancel' },
+                      {
+                        text: role === 'ADMIN' ? 'Asignar' : 'Retirar',
+                        style: role === 'ADMIN' ? 'default' : 'destructive',
+                        onPress: () => onSetRole(user, role),
+                      },
+                    ],
+                  );
+                }}
+                disabled={busy || (!user.active && user.role === 'USUARIO')}
+              >
+                {user.role === 'ADMIN' ? 'Retirar permisos admin' : 'Hacer administrador'}
               </Btn>
             ) : null}
           </Card>

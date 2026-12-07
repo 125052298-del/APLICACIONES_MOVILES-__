@@ -9,20 +9,27 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 export const C = {
   blue: '#213f91',
   green: '#0db889',
   bg: '#f6f9fc',
+  border: '#e4e9f2',
   muted: '#778393',
   purple: '#625cf0',
 };
 
 export function Page({ children, admin = false, tab, onNavigate }) {
   return (
-    <View style={s.page}>
+    <LinearGradient
+      colors={['#edf4ff', '#effbf7', '#f5f0ff']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={s.page}
+    >
       <ScrollView contentContainerStyle={s.content}>{children}</ScrollView>
       {tab && <Nav admin={admin} selected={tab} onNavigate={onNavigate} />}
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -38,14 +45,37 @@ export function Card({ children, style }) {
   return <View style={[s.card, style]}>{children}</View>;
 }
 
+export function GradientCard({
+  children,
+  colors = ['#213f91', '#426ac0'],
+  style,
+}) {
+  return (
+    <LinearGradient
+      colors={colors}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[s.card, s.gradientCard, style]}
+    >
+      {children}
+    </LinearGradient>
+  );
+}
+
 export function Btn({
   children,
   outline = false,
+  gradient = false,
   color = C.green,
   style,
   onPress,
   disabled = false,
 }) {
+  const gradientColors = color === C.green
+    ? ['#087f75', C.green]
+    : color === C.purple
+      ? ['#4d45c3', '#817cf6']
+      : [color, '#426ac0'];
   return (
     <TouchableOpacity
       activeOpacity={0.75}
@@ -54,14 +84,23 @@ export function Btn({
       style={[
         s.btn,
         {
-          backgroundColor: outline ? 'white' : color,
+          backgroundColor: outline ? 'white' : gradient ? 'transparent' : color,
           borderColor: color,
           borderWidth: outline ? 1.5 : 0,
         },
+        gradient && !outline && { overflow: 'hidden' },
         disabled && { opacity: 0.55 },
         style,
       ]}
     >
+      {gradient && !outline ? (
+        <LinearGradient
+          colors={gradientColors}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       <T bold color={outline ? color : 'white'}>
         {children}
       </T>
@@ -297,6 +336,10 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e7ebf1',
     marginBottom: 12,
+  },
+  gradientCard: {
+    backgroundColor: 'transparent',
+    borderColor: 'rgba(255,255,255,0.28)',
   },
   btn: {
     padding: 13,

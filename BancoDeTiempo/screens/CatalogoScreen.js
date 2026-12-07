@@ -10,33 +10,41 @@ export default function CatalogoScreen({
   onRequest,
   onToggleFavorite,
   onViewCourseDetails,
-  requesting = false,
   feedback,
+  requesting = false,
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todas');
+  const [modality, setModality] = useState('Todas');
   const categories = useMemo(
     () => ['Todas', ...new Set([...courses, ...services].map((item) => item.category))],
     [courses, services],
   );
+  const modalities = ['Todas', 'En Línea', 'Presencial'];
   const search = query.trim().toLowerCase();
   const filteredCourses = courses.filter((course) => {
     const matchesText = `${course.title} ${course.description} ${course.instructor} ${course.category}`
       .toLowerCase()
       .includes(search);
-    return matchesText && (category === 'Todas' || course.category === category);
+    return matchesText &&
+      (category === 'Todas' || course.category === category) &&
+      (modality === 'Todas' || course.modality === modality);
   });
   const filteredServices = services.filter((service) => {
-    const matchesText = `${service.title} ${service.tutor} ${service.category}`
+    const matchesText = `${service.title} ${service.description} ${service.tutor} ${service.category}`
       .toLowerCase()
       .includes(search);
-    return matchesText && (category === 'Todas' || service.category === category);
+    return matchesText &&
+      (category === 'Todas' || service.category === category) &&
+      (modality === 'Todas' || service.modality === modality);
   });
-
   return (
     <Page>
       <T bold size={23}>
         Cursos y servicios
+      </T>
+      <T color={C.muted} style={{ marginTop: 4 }}>
+        ¿Qué quieres aprender hoy?
       </T>
       <Row>
         <Btn outline color={C.blue} style={{ flex: 1 }} onPress={() => onNavigate('Cursos')}>
@@ -47,7 +55,7 @@ export default function CatalogoScreen({
         </Btn>
       </Row>
       <Search
-        placeholder="Buscar cursos, servicios, categoría o persona"
+        placeholder="Buscar cursos, servicios, tema o tutor"
         value={query}
         onChangeText={setQuery}
       />
@@ -56,6 +64,12 @@ export default function CatalogoScreen({
         selected={Math.max(0, categories.indexOf(category))}
         onSelect={(index) => setCategory(categories[index])}
         color={C.blue}
+      />
+      <Chips
+        items={modalities}
+        selected={modalities.indexOf(modality)}
+        onSelect={(index) => setModality(modalities[index])}
+        color={C.green}
       />
       {feedback ? (
         <Card>
@@ -84,9 +98,7 @@ export default function CatalogoScreen({
       )}
       <Row style={{ marginTop: 12, marginBottom: 8 }}>
         <T bold size={18}>Servicios de la comunidad</T>
-        <T size={13} color={C.muted}>
-          {filteredServices.length} {filteredServices.length === 1 ? 'servicio' : 'servicios'}
-        </T>
+        <T size={13} color={C.muted}>{filteredServices.length}</T>
       </Row>
       {filteredServices.length ? (
         filteredServices.map((service) => (
@@ -100,12 +112,12 @@ export default function CatalogoScreen({
         ))
       ) : (
         <Card>
-          <T color={C.muted}>No encontramos servicios con esos filtros.</T>
+          <T color={C.muted}>No hay servicios para estos filtros.</T>
         </Card>
       )}
       {!user && (
         <T size={12} color={C.muted} style={{ textAlign: 'center', marginBottom: 12 }}>
-          Puedes ver los detalles; inicia sesión para enviar una solicitud.
+          Inicia sesión para guardar cursos o solicitar servicios.
         </T>
       )}
     </Page>

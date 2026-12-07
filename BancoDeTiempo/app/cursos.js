@@ -9,6 +9,7 @@ import {
   getCourses,
   toggleCourseFavorite,
 } from '../services/database';
+import { ADMIN_ROLE } from '../utils/roles';
 
 function parseCategoryId(value) {
   const parsed = Number(Array.isArray(value) ? value[0] : value);
@@ -72,7 +73,7 @@ export default function CursosRoute() {
       user={user}
       feedback={feedback}
       onSelectCategory={setCategoryId}
-      onToggleFavorite={toggleFavorite}
+      onToggleFavorite={user?.role === ADMIN_ROLE ? undefined : toggleFavorite}
       onViewDetails={(course) => router.push(`/curso/${course.id}`)}
       onNavigate={navigate}
       onBack={() => goBackOrReplace(router, '/(tabs)')}

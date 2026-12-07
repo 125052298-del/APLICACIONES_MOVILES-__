@@ -102,6 +102,11 @@ function AppShell() {
 }
 
 export default function RootLayout() {
+  const pathname = usePathname();
+  if (pathname?.startsWith('/ui-preview')) {
+    return <Stack screenOptions={{ headerShown: false }} />;
+  }
+
   return (
     <SQLiteProvider databaseName="banco-de-tiempo.db" onInit={initializeDatabase}>
       <AuthProvider>

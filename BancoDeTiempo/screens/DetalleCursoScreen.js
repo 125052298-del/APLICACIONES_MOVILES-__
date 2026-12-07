@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Image, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, C, Input, Page, T } from '../components/UI';
+import { USER_ROLE } from '../utils/roles';
 
 export default function DetalleCursoScreen({
   course,
@@ -14,14 +15,17 @@ export default function DetalleCursoScreen({
   commentText = '',
   commentBusy = false,
   ratingBusy = false,
+  enrollBusy = false,
   onBack,
   onLogin,
+  onEnroll,
   onToggleFavorite,
   onChangeComment,
   onSubmitComment,
   onRate,
 }) {
   const [imageError, setImageError] = useState(false);
+  const hasEnoughCredits = user && course && user.available >= course.durationHours;
 
   return (
     <Page>
@@ -67,6 +71,69 @@ export default function DetalleCursoScreen({
             <T size={13} bold color={C.green}>{course.category}</T>
             <T bold size={24} style={{ marginTop: 5 }}>{course.title}</T>
             <T color={C.muted} style={{ marginTop: 14 }}>{course.description}</T>
+          </Card>
+          {!user ? (
+            <Card>
+              <T bold size={17}>Inscripción al curso</T>
+              <T color={C.muted} style={{ marginTop: 6 }}>
+                Se cobrarán {course.durationHours} horas al inscribirte.
+              </T>
+              <Btn outline color={C.blue} onPress={onLogin} style={{ marginTop: 8 }}>
+                Inicia sesión para unirte al curso
+              </Btn>
+            </Card>
+          ) : user.role === USER_ROLE ? (
+            <Card>
+              <T bold size={17}>Inscripción al curso</T>
+              {course.isEnrolled ? (
+                <T color={C.green} style={{ marginTop: 8 }}>
+                  Ya estás inscrito en este curso.
+                </T>
+              ) : course.createdBy === user.id ? (
+                <T color={C.muted} style={{ marginTop: 8 }}>
+                  No puedes inscribirte en tu propio curso.
+                </T>
+              ) : (
+                <>
+                  <T color={C.muted} style={{ marginTop: 6 }}>
+                    Saldo disponible: {user.available} créditos. Al unirte se cobrarán {course.durationHours} horas.
+                  </T>
+                  {hasEnoughCredits ? (
+                    <T color={C.green} size={13} style={{ marginTop: 5 }}>
+                      Después de unirte tendrás {user.available - course.durationHours} créditos disponibles.
+                    </T>
+                  ) : (
+                    <T color="#b42318" size={13} style={{ marginTop: 5 }}>
+                      Te faltan {course.durationHours - user.available} créditos para unirte.
+                    </T>
+                  )}
+                  <Btn
+                    gradient
+                    onPress={onEnroll}
+                    disabled={enrollBusy || !hasEnoughCredits}
+                    style={{ marginTop: 8 }}
+                  >
+                    {enrollBusy
+                      ? 'Inscribiendo...'
+                      : `Unirme al curso · ${course.durationHours} h`}
+                  </Btn>
+                </>
+              )}
+            </Card>
+          ) : null}
+          <Card>
+            <T bold size={17}>Temario</T>
+            {course.syllabus ? (
+              course.syllabus.split('\n').filter(Boolean).map((module, index) => (
+                <T key={`${index}-${module}`} color={C.muted} style={{ marginTop: 8 }}>
+                  {module}
+                </T>
+              ))
+            ) : (
+              <T color={C.muted} style={{ marginTop: 8 }}>
+                El instructor todavía no ha agregado un temario.
+              </T>
+            )}
           </Card>
           <Card>
             <T bold size={17}>Información del curso</T>
@@ -170,7 +237,7 @@ export default function DetalleCursoScreen({
               </T>
             </Card>
           ) : null}
-          {user ? (
+          {user?.role === USER_ROLE ? (
             <Btn
               outline
               color="#d94b67"
@@ -178,11 +245,11 @@ export default function DetalleCursoScreen({
             >
               {course.isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
             </Btn>
-          ) : (
+          ) : !user ? (
             <Btn outline color={C.blue} onPress={onLogin}>
               Inicia sesión para guardar en favoritos
             </Btn>
-          )}
+          ) : null}
         </>
       ) : null}
     </Page>

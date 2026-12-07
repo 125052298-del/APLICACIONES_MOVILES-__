@@ -1,11 +1,14 @@
 import React from 'react';
-import { Page, T, Card, Btn, Row, Service, C } from '../components/UI';
+import { Page, T, Card, GradientCard, Btn, Row, Service, C } from '../components/UI';
+import CourseCard from '../components/CourseCard';
 
 export default function InicioScreen({
   user,
   services = [],
   courses = [],
   onNavigate,
+  onToggleFavorite,
+  onViewDetails,
   onRequest,
   requesting = false,
   feedback,
@@ -18,7 +21,10 @@ export default function InicioScreen({
       <T size={25} bold style={{ marginTop: 4 }}>
         Hola{user ? `, ${user.name.split(' ')[0]}` : ''}
       </T>
-      <Card style={{ backgroundColor: C.green, marginTop: 14 }}>
+      <GradientCard
+        colors={['#087f75', '#12bd91']}
+        style={{ marginTop: 14 }}
+      >
         <T color="white" size={12}>
           TUS CRÉDITOS DISPONIBLES
         </T>
@@ -39,7 +45,7 @@ export default function InicioScreen({
             Inicia sesión para participar
           </Btn>
         )}
-      </Card>
+      </GradientCard>
       {feedback ? (
         <Card>
           <T color={feedback.type === 'error' ? '#b42318' : C.green}>{feedback.text}</T>
@@ -75,6 +81,14 @@ export default function InicioScreen({
           </Btn>
         </Row>
       </Card>
+      {courses.map((course) => (
+        <CourseCard
+          key={course.id}
+          course={course}
+          onToggleFavorite={onToggleFavorite}
+          onViewDetails={onViewDetails}
+        />
+      ))}
       <Row style={{ marginVertical: 8 }}>
         <T bold size={18}>
           Servicios disponibles

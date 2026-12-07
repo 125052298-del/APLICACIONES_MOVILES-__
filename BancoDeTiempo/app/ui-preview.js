@@ -23,11 +23,13 @@ const previewCourse = {
   durationHours: 3,
   level: 'Principiante',
   modality: 'En Línea',
+  syllabus: 'Módulo 1: Conceptos básicos\nMódulo 2: Práctica guiada\nMódulo 3: Proyecto final',
   categoryId: 1,
   category: 'Diseño',
-  createdBy: 1,
-  createdByName: 'María López',
+  createdBy: 2,
+  createdByName: 'Carlos Ruiz',
   isFavorite: true,
+  isEnrolled: false,
 };
 
 const previewCategories = [
@@ -42,6 +44,7 @@ const previewServices = [
     description: 'Práctica de composición y luz natural.',
     hours: 2,
     modality: 'En Línea',
+    syllabus: 'Saludos y presentaciones\nVocabulario cotidiano\nConversación guiada',
     spots: 2,
     ownerId: 2,
     location: 'Sesión virtual',
@@ -89,16 +92,14 @@ function getPreviewProps(entry, onSelectScreen) {
     case 'AdminScreen':
       return {
         categories: previewCategories,
-        courses: [previewCourse],
         users: previewUsers,
-        currentUserId: 1,
         busy: false,
         onBack: noop,
         onNavigate: noop,
         onAddCategory: async () => true,
+        onUpdateCategory: async () => true,
+        onDeleteCategory: noop,
         onAddCourse: async () => true,
-        onDeleteCourse: noop,
-        onViewCourseDetails: noop,
       };
     case 'CategoriasScreen':
       return {
@@ -158,8 +159,10 @@ function getPreviewProps(entry, onSelectScreen) {
         commentText: '',
         commentBusy: false,
         ratingBusy: false,
+        enrollBusy: false,
         onBack: noop,
         onLogin: noop,
+        onEnroll: noop,
         onToggleFavorite: noop,
         onChangeComment: noop,
         onSubmitComment: noop,
@@ -183,8 +186,10 @@ function getPreviewProps(entry, onSelectScreen) {
     case 'GestionScreen':
       return {
         users: previewUsers,
+        currentUserId: 1,
         onBack: noop,
         onSetActive: noop,
+        onSetRole: noop,
       };
     case 'FavoritosScreen':
       return {
@@ -203,7 +208,8 @@ function getPreviewProps(entry, onSelectScreen) {
         courses: [previewCourse],
         onNavigate: noop,
         onRequest: noop,
-        onViewCourseDetails: noop,
+        onToggleFavorite: noop,
+        onViewDetails: noop,
       };
     case 'IntercambiosScreen':
       return {
@@ -338,6 +344,8 @@ function getPreviewProps(entry, onSelectScreen) {
             activeUsers: 4,
             activeServices: 3,
             activeCourses: 28,
+            totalEnrollments: 6,
+            enrolledHours: 15,
             totalRequests: 2,
             completedRequests: 1,
             exchangedHours: 2,
@@ -378,7 +386,6 @@ function getPreviewProps(entry, onSelectScreen) {
         onSubmit: noop,
         onGuest: noop,
         onForgotPassword: noop,
-        canRegisterAdmin: true,
         busy: false,
       };
     case 'RecuperarPasswordScreen':

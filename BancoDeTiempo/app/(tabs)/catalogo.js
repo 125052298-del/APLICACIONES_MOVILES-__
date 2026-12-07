@@ -44,10 +44,6 @@ function CatalogoContent() {
     }, [loadContent]),
   );
 
-  function viewService(service) {
-    router.push(`/servicio/${service.id}`);
-  }
-
   async function toggleFavorite(course) {
     if (!user) {
       router.push('/login');
@@ -82,7 +78,7 @@ function CatalogoContent() {
       courses={courses}
       user={user}
       onNavigate={navigate}
-      onRequest={viewService}
+      onRequest={(service) => router.push(`/servicio/${service.id}`)}
       onToggleFavorite={toggleFavorite}
       onViewCourseDetails={(course) => router.push(`/curso/${course.id}`)}
       feedback={feedback}

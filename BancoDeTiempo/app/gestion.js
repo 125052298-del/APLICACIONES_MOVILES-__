@@ -5,7 +5,7 @@ import GestionScreen from '../screens/GestionScreen';
 import { useAuth } from '../contexts/AuthContext';
 import RoleGuard from '../components/RoleGuard';
 import { ADMIN_ROLE } from '../utils/roles';
-import { getUsersForAdmin, setUserActive } from '../services/database';
+import { getUsersForAdmin, setUserActive, setUserRole } from '../services/database';
 
 export default function GestionRoute() {
   return (
@@ -61,14 +61,35 @@ function GestionContent() {
     }
   }
 
+  async function changeRole(targetUser, role) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await setUserRole(db, user.id, targetUser.id, role);
+      await loadUsers();
+      setMessage({
+        type: 'success',
+        text: role === ADMIN_ROLE
+          ? `${targetUser.name} ahora tiene permisos de administrador.`
+          : `Se retiraron los permisos de administrador de ${targetUser.name}.`,
+      });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <GestionScreen
       users={users}
+      currentUserId={user.id}
       loading={loading}
       busy={busy}
       message={message}
       onBack={() => router.replace('/admin')}
       onSetActive={changeStatus}
+      onSetRole={changeRole}
     />
   );
 }
