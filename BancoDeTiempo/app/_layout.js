@@ -7,6 +7,7 @@ import { initializeDatabase } from '../services/database';
 import { Nav } from '../components/UI';
 import { ADMIN_ROLE } from '../utils/roles';
 
+
 const USER_TABS = [
   ['Inicio', 'home-outline'],
   ['Catálogo', 'grid-outline'],

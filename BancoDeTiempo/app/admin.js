@@ -11,7 +11,7 @@ import {
   deleteCategory,
   getCategories,
   getCourses,
-  updateCategory,
+  updateCategory,  
 } from '../services/database';
 
 export default function AdminRoute() {
