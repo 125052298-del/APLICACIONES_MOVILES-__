@@ -10,6 +10,7 @@ import {
   getCourseById,
   getCourseComments,
   rateCourse,
+  reportContent,
   toggleCourseFavorite,
 } from '../../services/database';
 import { USER_ROLE } from '../../utils/roles';
@@ -35,6 +36,7 @@ export default function DetalleCursoRoute() {
   const [commentBusy, setCommentBusy] = useState(false);
   const [ratingBusy, setRatingBusy] = useState(false);
   const [enrollBusy, setEnrollBusy] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
 
   const loadCourse = useCallback(async () => {
     setLoading(true);
@@ -169,6 +171,25 @@ export default function DetalleCursoRoute() {
     }
   }
 
+  async function submitReport(reason) {
+    if (!user || !courseId) {
+      router.push('/login');
+      return false;
+    }
+    setReportBusy(true);
+    setFeedback(null);
+    try {
+      await reportContent(db, user.id, 'Curso', courseId, reason);
+      setFeedback({ type: 'success', text: 'Tu reporte fue enviado para revisión.' });
+      return true;
+    } catch (reportError) {
+      setFeedback({ type: 'error', text: reportError.message });
+      return false;
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
   return (
     <DetalleCursoScreen
       course={course}
@@ -182,13 +203,17 @@ export default function DetalleCursoRoute() {
       commentBusy={commentBusy}
       ratingBusy={ratingBusy}
       enrollBusy={enrollBusy}
+      reportBusy={reportBusy}
       onBack={() => goBackOrReplace(router, '/cursos')}
       onLogin={() => router.push('/login')}
       onEnroll={enroll}
+      onOpenChat={() => router.push(`/chat/curso/${courseId}`)}
+      onOpenNotifications={() => router.push('/notificaciones')}
       onToggleFavorite={toggleFavorite}
       onChangeComment={setCommentText}
       onSubmitComment={submitComment}
       onRate={submitRating}
+      onReport={submitReport}
     />
   );
 }

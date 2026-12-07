@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -223,22 +223,64 @@ export function Photo({ uri, height = 140 }) {
   );
 }
 
-export function Service({ item, onPress, actionLabel = 'Solicitar', disabled = false }) {
+export function Service({ item, onPress, actionLabel = 'Ver detalles', disabled = false }) {
+  const [imageError, setImageError] = useState(false);
+  const imageUrl = item.imageUrl || item.image;
   return (
     <Card style={{ padding: 10, marginBottom: 12 }}>
-      {item.image && <Photo uri={item.image} height={130} />}
-      <T size={11} color={C.green} bold style={{ marginTop: 9 }}>
-        {item.category}
-      </T>
-      <Row>
-        <T bold size={16} style={{ flex: 1 }}>
-          {item.title}
+      <TouchableOpacity
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityLabel={onPress ? `Ver detalles de ${item.title}` : undefined}
+        onPress={onPress}
+        disabled={!onPress || disabled}
+        activeOpacity={0.75}
+      >
+        {imageUrl && !imageError ? (
+          <Image
+            source={{ uri: imageUrl }}
+            accessibilityLabel={`Imagen de ${item.title}`}
+            onError={() => setImageError(true)}
+            resizeMode="cover"
+            style={{
+              width: '100%',
+              height: 150,
+              borderRadius: 12,
+              backgroundColor: '#e8eef5',
+              marginBottom: 10,
+            }}
+          />
+        ) : (
+          <View
+            style={{
+              height: 110,
+              borderRadius: 12,
+              backgroundColor: '#eaf0fb',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 10,
+            }}
+          >
+            <Ionicons name="briefcase-outline" size={38} color={C.blue} />
+          </View>
+        )}
+        <T size={11} color={C.green} bold style={{ marginTop: 9 }}>
+          {item.category}
         </T>
-        {item.rating && <T size={12}>☆ {item.rating}</T>}
-      </Row>
-      <T size={12} color={C.muted}>
-        {item.tutor}
-      </T>
+        <Row>
+          <T bold size={16} style={{ flex: 1 }}>
+            {item.title}
+          </T>
+          {item.rating && <T size={12}>☆ {item.rating}</T>}
+        </Row>
+        <T size={12} color={C.muted}>
+          {item.tutor}
+        </T>
+        {item.description ? (
+          <T size={13} color={C.muted} style={{ marginTop: 8 }}>
+            {item.description}
+          </T>
+        ) : null}
+      </TouchableOpacity>
       <Row style={{ marginTop: 8 }}>
         <T size={12} color={C.green}>
           {item.hours} h · {item.modality}
@@ -256,11 +298,6 @@ export function Service({ item, onPress, actionLabel = 'Solicitar', disabled = f
           </TouchableOpacity>
         )}
       </Row>
-      {item.description ? (
-        <T size={13} color={C.muted} style={{ marginTop: 8 }}>
-          {item.description}
-        </T>
-      ) : null}
     </Card>
   );
 }

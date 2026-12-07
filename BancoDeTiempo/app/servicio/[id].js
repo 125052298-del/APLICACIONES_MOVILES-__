@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import DetalleUsuarioScreen from '../../screens/DetalleUsuarioScreen';
 import RoleGuard from '../../components/RoleGuard';
 import { useAuth } from '../../contexts/AuthContext';
-import { getServiceById, getServiceReviews } from '../../services/database';
+import { getServiceById, getServiceReviews, reportContent } from '../../services/database';
 import { USER_ROLE } from '../../utils/roles';
 import { goBackOrReplace } from '../../utils/navigation';
 
@@ -31,6 +31,7 @@ function ServiceDetailsContent() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState(null);
+  const [reportBusy, setReportBusy] = useState(false);
 
   const loadService = useCallback(async () => {
     setLoading(true);
@@ -67,6 +68,25 @@ function ServiceDetailsContent() {
     if (service) router.push(`/solicitud/${service.id}`);
   }
 
+  async function submitReport(reason) {
+    if (!user || !serviceId) {
+      router.push('/login');
+      return false;
+    }
+    setReportBusy(true);
+    setFeedback(null);
+    try {
+      await reportContent(db, user.id, 'Servicio', serviceId, reason);
+      setFeedback({ type: 'success', text: 'Tu reporte fue enviado para revisión.' });
+      return true;
+    } catch (error) {
+      setFeedback({ type: 'error', text: error.message });
+      return false;
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
   return (
     <DetalleUsuarioScreen
       service={service}
@@ -74,10 +94,12 @@ function ServiceDetailsContent() {
       availableCredits={user?.available ?? 0}
       reviews={reviews}
       loading={loading}
+      reportBusy={reportBusy}
       feedback={feedback}
       onBack={() => goBackOrReplace(router, '/(tabs)/catalogo')}
       onRequest={requestService}
       onLogin={() => router.push('/login')}
+      onReport={submitReport}
     />
   );
 }

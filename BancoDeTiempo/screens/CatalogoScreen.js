@@ -38,6 +38,10 @@ export default function CatalogoScreen({
       (category === 'Todas' || service.category === category) &&
       (modality === 'Todas' || service.modality === modality);
   });
+  const catalogItems = [
+    ...filteredCourses.map((course) => ({ type: 'course', item: course })),
+    ...filteredServices.map((service) => ({ type: 'service', item: service })),
+  ];
   return (
     <Page>
       <T bold size={23}>
@@ -77,42 +81,29 @@ export default function CatalogoScreen({
         </Card>
       ) : null}
       <Row style={{ marginBottom: 8 }}>
-        <T bold size={18}>Cursos</T>
-        <T size={13} color={C.muted}>
-          {filteredCourses.length} {filteredCourses.length === 1 ? 'curso' : 'cursos'}
-        </T>
+        <T bold size={18}>Cursos y servicios de la comunidad</T>
+        <T size={13} color={C.muted}>{catalogItems.length}</T>
       </Row>
-      {filteredCourses.length ? (
-        filteredCourses.map((course) => (
+      {catalogItems.length ? (
+        catalogItems.map(({ type, item }) => type === 'course' ? (
           <CourseCard
-            key={course.id}
-            course={course}
+            key={`course-${item.id}`}
+            course={item}
             onToggleFavorite={onToggleFavorite}
             onViewDetails={onViewCourseDetails}
           />
-        ))
-      ) : (
-        <Card>
-          <T color={C.muted}>No encontramos cursos con esos filtros.</T>
-        </Card>
-      )}
-      <Row style={{ marginTop: 12, marginBottom: 8 }}>
-        <T bold size={18}>Servicios de la comunidad</T>
-        <T size={13} color={C.muted}>{filteredServices.length}</T>
-      </Row>
-      {filteredServices.length ? (
-        filteredServices.map((service) => (
+        ) : (
           <Service
-            key={service.id}
-            item={service}
+            key={`service-${item.id}`}
+            item={item}
             actionLabel="Ver detalles"
             disabled={requesting}
-            onPress={() => onRequest(service)}
+            onPress={() => onRequest(item)}
           />
         ))
       ) : (
         <Card>
-          <T color={C.muted}>No hay servicios para estos filtros.</T>
+          <T color={C.muted}>No hay cursos o servicios para estos filtros.</T>
         </Card>
       )}
       {!user && (

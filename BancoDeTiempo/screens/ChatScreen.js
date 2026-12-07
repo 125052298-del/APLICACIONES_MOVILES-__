@@ -16,7 +16,9 @@ export default function ChatScreen({
   return (
     <Page>
       <Btn outline color={C.blue} onPress={onBack}>Volver</Btn>
-      <Heading right="Chat">Intercambio</Heading>
+      <Heading right="Chat">
+        {request?.context === 'course' ? 'Curso' : 'Intercambio'}
+      </Heading>
       {request ? (
         <T color={C.muted} style={{ marginBottom: 12, textAlign: 'center' }}>
           {request.serviceTitle} · conversación con {request.counterpart}

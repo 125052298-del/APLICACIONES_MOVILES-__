@@ -7,9 +7,10 @@ import { Page, T, Card } from '../components/UI';
 import { ADMIN_ROLE, getRoleHomeRoute } from '../utils/roles';
 import {
   addCategory,
-  addCourse,
+  adminDeleteCourse,
   deleteCategory,
   getCategories,
+  getCourses,
   updateCategory,
 } from '../services/database';
 
@@ -18,15 +19,22 @@ export default function AdminRoute() {
   const router = useRouter();
   const { user, ready } = useAuth();
   const [categories, setCategories] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [loadingContent, setLoadingContent] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [deletingCourse, setDeletingCourse] = useState(false);
   const [message, setMessage] = useState(null);
 
   const loadContent = useCallback(async () => {
     if (!user || user.role !== ADMIN_ROLE) return;
     setLoadingContent(true);
     try {
-      setCategories(await getCategories(db));
+      const [availableCategories, availableCourses] = await Promise.all([
+        getCategories(db),
+        getCourses(db),
+      ]);
+      setCategories(availableCategories);
+      setCourses(availableCourses);
     } finally {
       setLoadingContent(false);
     }
@@ -88,18 +96,19 @@ export default function AdminRoute() {
     }
   }
 
-  async function createCourse(course) {
-    setBusy(true);
+  async function removeCourse(course) {
+    setDeletingCourse(true);
     setMessage(null);
     try {
-      await addCourse(db, user.id, course);
-      setMessage({ type: 'success', text: 'Curso publicado correctamente.' });
+      await adminDeleteCourse(db, user.id, course.id);
+      await loadContent();
+      setMessage({ type: 'success', text: 'Curso eliminado del catálogo.' });
       return true;
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
       return false;
     } finally {
-      setBusy(false);
+      setDeletingCourse(false);
     }
   }
 
@@ -116,8 +125,10 @@ export default function AdminRoute() {
   return (
     <AdminScreen
       categories={categories}
+      courses={courses}
       loadingContent={loadingContent}
       busy={busy}
+      deletingCourse={deletingCourse}
       message={message}
       onBack={() => router.replace('/(tabs)/perfil')}
       onNavigate={(label) => {
@@ -129,7 +140,7 @@ export default function AdminRoute() {
       onAddCategory={createCategory}
       onUpdateCategory={editCategory}
       onDeleteCategory={removeCategory}
-      onAddCourse={createCourse}
+      onDeleteCourse={removeCourse}
     />
   );
 }

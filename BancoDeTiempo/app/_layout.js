@@ -64,6 +64,7 @@ function AppShell() {
     if (path === '/' || path === '/(tabs)') return 'Inicio';
     if (path === '/publicar-curso') return 'Perfil';
     if (path.includes('/catalogo')) return 'Catálogo';
+    if (path.startsWith('/chat/curso/')) return 'Catálogo';
     if (path.includes('/publicar')) return 'Publicar';
     if (
       path.includes('/intercambios') ||

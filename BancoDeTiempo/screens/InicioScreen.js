@@ -2,6 +2,12 @@ import React from 'react';
 import { Page, T, Card, GradientCard, Btn, Row, Service, C } from '../components/UI';
 import CourseCard from '../components/CourseCard';
 
+function timestamp(createdAt) {
+  const value = typeof createdAt === 'string' ? createdAt : '';
+  const parsed = Date.parse(`${value.replace(' ', 'T')}Z`);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export default function InicioScreen({
   user,
   services = [],
@@ -13,6 +19,21 @@ export default function InicioScreen({
   requesting = false,
   feedback,
 }) {
+  const featuredCourses = courses
+    .filter((course) => course.seedKey)
+    .slice(0, 5);
+  const recentItems = [
+    ...courses
+      .filter((course) => !course.seedKey)
+      .map((item) => ({ type: 'course', item })),
+    ...services.map((item) => ({ type: 'service', item })),
+  ]
+    .sort((first, second) => {
+      return timestamp(second.item.createdAt) - timestamp(first.item.createdAt) ||
+        second.item.id - first.item.id;
+    })
+    .slice(0, 6);
+
   return (
     <Page>
       <T color={C.muted} size={13}>
@@ -53,15 +74,12 @@ export default function InicioScreen({
       ) : null}
       <Card>
         <Row>
-          <T bold size={18}>Cursos para aprender</T>
-          <T size={12} color={C.muted}>{courses.length} disponibles</T>
+          <T bold size={18}>¿Qué hay de nuevo hoy?</T>
+          <T size={12} color={C.muted}>{recentItems.length} novedades</T>
         </Row>
         <T color={C.muted} size={13} style={{ marginTop: 4 }}>
-          Encuentra cursos de la comunidad y guarda tus favoritos.
+          Cursos y servicios publicados recientemente por la comunidad.
         </T>
-        <Btn color={C.blue} onPress={() => onNavigate('Cursos')}>
-          Explorar cursos
-        </Btn>
         <Row>
           <Btn
             outline
@@ -81,36 +99,54 @@ export default function InicioScreen({
           </Btn>
         </Row>
       </Card>
-      {courses.map((course) => (
-        <CourseCard
-          key={course.id}
-          course={course}
-          onToggleFavorite={onToggleFavorite}
-          onViewDetails={onViewDetails}
-        />
-      ))}
+      {featuredCourses.length ? (
+        <>
+          <Row style={{ marginVertical: 8 }}>
+            <T bold size={18}>Cursos para explorar</T>
+            <T size={12} color={C.muted}>{featuredCourses.length} cursos</T>
+          </Row>
+          {featuredCourses.map((course) => (
+            <CourseCard
+              key={`featured-course-${course.id}`}
+              course={course}
+              onToggleFavorite={onToggleFavorite}
+              onViewDetails={onViewDetails}
+            />
+          ))}
+        </>
+      ) : null}
       <Row style={{ marginVertical: 8 }}>
-        <T bold size={18}>
-          Servicios disponibles
-        </T>
-        <Btn outline color={C.blue} style={{ marginVertical: 0 }} onPress={() => onNavigate('Catálogo')}>
+        <T bold size={18}>Novedades de la comunidad</T>
+        <Btn
+          outline
+          color={C.blue}
+          style={{ marginVertical: 0 }}
+          onPress={() => onNavigate('Catálogo')}
+        >
           Ver catálogo
         </Btn>
       </Row>
-      {services.length ? (
-        services.slice(0, 3).map((service) => (
+      {recentItems.length ? (
+        recentItems.map(({ type, item }) => type === 'course' ? (
+          <CourseCard
+            key={`course-${item.id}`}
+            course={item}
+            onToggleFavorite={onToggleFavorite}
+            onViewDetails={onViewDetails}
+          />
+        ) : (
           <Service
-            key={service.id}
-            item={service}
+            key={`service-${item.id}`}
+            item={item}
             actionLabel="Ver detalles"
             disabled={requesting}
-            onPress={() => onRequest(service)}
+            onPress={() => onRequest(item)}
           />
         ))
       ) : (
         <Card>
           <T color={C.muted}>
-            Aún no hay servicios publicados. Vuelve más tarde o publica el primero.
+            Aún no hay novedades de la comunidad. Vuelve más tarde para ver cursos y servicios nuevos.
           </T>
         </Card>
       )}

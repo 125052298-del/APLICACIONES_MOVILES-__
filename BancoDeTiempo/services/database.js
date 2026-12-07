@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { ADMIN_ROLE, USER_ROLE } from '../utils/roles';
 
-const DATABASE_VERSION = 14;
+const DATABASE_VERSION = 18;
 const DEMO_PASSWORD = 'TiempoDemo2026!';
 
 export async function initializeDatabase(db) {
@@ -38,6 +38,7 @@ export async function initializeDatabase(db) {
       category_id INTEGER NOT NULL REFERENCES categories(id),
       title TEXT NOT NULL,
       description TEXT NOT NULL,
+      image_url TEXT,
       syllabus TEXT NOT NULL DEFAULT '',
       hours INTEGER NOT NULL CHECK (hours BETWEEN 1 AND 24),
       modality TEXT NOT NULL CHECK (modality IN ('En Línea', 'Presencial')),
@@ -118,6 +119,25 @@ export async function initializeDatabase(db) {
       UNIQUE (course_id, student_id)
     );
 
+    CREATE TABLE IF NOT EXISTS course_chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+      sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 1000),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS content_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      content_type TEXT NOT NULL CHECK (content_type IN ('Curso', 'Servicio')),
+      content_id INTEGER NOT NULL,
+      reason TEXT NOT NULL CHECK (length(trim(reason)) BETWEEN 10 AND 1000),
+      status TEXT NOT NULL DEFAULT 'Pendiente'
+        CHECK (status IN ('Pendiente', 'Revisado')),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS chat_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       request_id INTEGER NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
@@ -154,6 +174,9 @@ export async function initializeDatabase(db) {
     CREATE INDEX IF NOT EXISTS ratings_course ON course_ratings(course_id);
     CREATE INDEX IF NOT EXISTS course_enrollments_instructor_created
       ON course_enrollments(instructor_id, created_at);
+    CREATE INDEX IF NOT EXISTS course_chat_course_created
+      ON course_chat_messages(course_id, created_at);
+    CREATE INDEX IF NOT EXISTS content_reports_created ON content_reports(created_at);
     CREATE INDEX IF NOT EXISTS messages_request_created ON chat_messages(request_id, created_at);
     CREATE INDEX IF NOT EXISTS reviews_tutor_created ON service_reviews(tutor_id, created_at);
     `);
@@ -207,6 +230,9 @@ export async function initializeDatabase(db) {
       await db.execAsync(
         "ALTER TABLE services ADD COLUMN syllabus TEXT NOT NULL DEFAULT ''",
       );
+    }
+    if (!serviceColumns.some((column) => column.name === 'image_url')) {
+      await db.execAsync('ALTER TABLE services ADD COLUMN image_url TEXT');
     }
 
     const categories = [
@@ -584,6 +610,126 @@ export async function initializeDatabase(db) {
         syllabus,
         course.key,
       );
+    }
+
+    const sampleCourseReviews = [
+      {
+        courseKey: 'python-desde-cero',
+        reviews: [
+          {
+            email: 'ana.ruiz@example.test',
+            rating: 5,
+            body: 'Las explicaciones paso a paso me ayudaron a entender mis primeros programas.',
+          },
+          {
+            email: 'pablo.rios@example.test',
+            rating: 4,
+            body: 'Buen curso para empezar; los ejercicios hacen más fácil practicar.',
+          },
+          { email: 'sofia.lopez@example.test', rating: 5 },
+        ],
+      },
+      {
+        courseKey: 'excel-finanzas',
+        reviews: [
+          {
+            email: 'sofia.lopez@example.test',
+            rating: 5,
+            body: 'Me gustó que los ejemplos se puedan aplicar directamente a un presupuesto.',
+          },
+          {
+            email: 'valeria.cruz@example.test',
+            rating: 4,
+            body: 'Claro y práctico. Ahora puedo organizar mejor mis gastos.',
+          },
+          { email: 'carlos.mendoza@example.test', rating: 5 },
+        ],
+      },
+      {
+        courseKey: 'ingles-conversacion',
+        reviews: [
+          {
+            email: 'pablo.rios@example.test',
+            rating: 4,
+            body: 'Las situaciones cotidianas ayudan a perder el miedo a conversar.',
+          },
+          {
+            email: 'sofia.lopez@example.test',
+            rating: 5,
+            body: 'Las frases y la práctica guiada son muy útiles para comenzar.',
+          },
+          { email: 'ana.ruiz@example.test', rating: 5 },
+        ],
+      },
+      {
+        courseKey: 'presentaciones-efectivas',
+        reviews: [
+          {
+            email: 'ana.ruiz@example.test',
+            rating: 4,
+            body: 'Me dio buenas ideas para ordenar y simplificar mis diapositivas.',
+          },
+          {
+            email: 'valeria.cruz@example.test',
+            rating: 5,
+            body: 'Consejos sencillos que mejoraron mucho mis presentaciones.',
+          },
+          { email: 'carlos.mendoza@example.test', rating: 5 },
+        ],
+      },
+      {
+        courseKey: 'idea-a-emprendimiento',
+        reviews: [
+          {
+            email: 'pablo.rios@example.test',
+            rating: 5,
+            body: 'La guía ayuda a convertir una idea en pasos concretos para probarla.',
+          },
+          {
+            email: 'sofia.lopez@example.test',
+            rating: 4,
+            body: 'Útil para organizar la propuesta de valor antes de empezar.',
+          },
+          { email: 'valeria.cruz@example.test', rating: 5 },
+        ],
+      },
+    ];
+    for (const courseReview of sampleCourseReviews) {
+      const course = await db.getFirstAsync(
+        'SELECT id FROM courses WHERE seed_key = ?',
+        courseReview.courseKey,
+      );
+      if (!course) continue;
+
+      for (const review of courseReview.reviews) {
+        const reviewerId = demoUserIds[review.email];
+        if (!reviewerId) continue;
+
+        await db.runAsync(
+          `INSERT OR IGNORE INTO course_ratings (course_id, user_id, rating)
+          VALUES (?, ?, ?)`,
+          course.id,
+          reviewerId,
+          review.rating,
+        );
+        if (!review.body) continue;
+
+        const existingComment = await db.getFirstAsync(
+          `SELECT id FROM course_comments
+          WHERE course_id = ? AND author_id = ? AND body = ?`,
+          course.id,
+          reviewerId,
+          review.body,
+        );
+        if (!existingComment) {
+          await db.runAsync(
+            'INSERT INTO course_comments (course_id, author_id, body) VALUES (?, ?, ?)',
+            course.id,
+            reviewerId,
+            review.body,
+          );
+        }
+      }
     }
 
     const demoServices = [
@@ -1190,7 +1336,8 @@ export async function getWalletData(db, userId) {
 export async function getNotifications(db, userId) {
   await assertRegularUser(db, userId);
   const rows = await db.getAllAsync(
-    `SELECT r.id, r.status, r.hours, s.title AS serviceTitle,
+    `SELECT 'request-' || r.id AS id, r.id AS contentId, 'service' AS type,
+      r.status, r.hours, s.title AS serviceTitle,
       CASE WHEN r.tutor_id = ? THEN buyer.name ELSE tutor.name END AS counterpart,
       CASE WHEN r.tutor_id = ? THEN 1 ELSE 0 END AS isReceiver,
       strftime('%Y-%m-%dT%H:%M:%fZ', r.created_at) AS createdAt
@@ -1199,25 +1346,53 @@ export async function getNotifications(db, userId) {
     JOIN users buyer ON buyer.id = r.buyer_id
     JOIN users tutor ON tutor.id = r.tutor_id
     WHERE r.buyer_id = ? OR r.tutor_id = ?
-    ORDER BY r.created_at DESC, r.id DESC`,
+    UNION ALL
+    SELECT 'course-' || enrollments.id AS id, courses.id AS contentId, 'course' AS type,
+      'Inscrito' AS status, enrollments.hours, courses.title AS serviceTitle,
+      CASE WHEN enrollments.student_id = ? THEN courses.instructor ELSE student.name END AS counterpart,
+      enrollments.instructor_id = ? AS isReceiver,
+      strftime('%Y-%m-%dT%H:%M:%fZ', enrollments.created_at) AS createdAt
+    FROM course_enrollments enrollments
+    JOIN courses ON courses.id = enrollments.course_id
+    JOIN users student ON student.id = enrollments.student_id
+    WHERE enrollments.student_id = ? OR enrollments.instructor_id = ?
+    ORDER BY createdAt DESC, id DESC`,
+    userId,
+    userId,
+    userId,
+    userId,
     userId,
     userId,
     userId,
     userId,
   );
-  return rows.map((row) => ({
-    ...row,
-    isReceiver: Boolean(row.isReceiver),
-    title: row.isReceiver && row.status === 'Pendiente'
-      ? 'Nueva solicitud recibida'
-      : row.status === 'En Proceso'
-        ? 'Intercambio en curso'
-        : row.status === 'Completada'
-          ? 'Intercambio completado'
-          : row.status === 'Rechazada'
-            ? 'Solicitud rechazada'
-            : 'Solicitud enviada',
-  }));
+  return rows.map((row) => {
+    const isReceiver = Boolean(row.isReceiver);
+    if (row.type === 'course') {
+      return {
+        ...row,
+        isReceiver,
+        amount: isReceiver ? row.hours : -row.hours,
+        title: isReceiver ? 'Nueva inscripción a tu curso' : 'Inscripción a curso confirmada',
+        balanceMessage: isReceiver
+          ? `Recibiste ${row.hours} horas por esta inscripción.`
+          : `Se descontaron ${row.hours} horas de tu saldo.`,
+      };
+    }
+    return {
+      ...row,
+      isReceiver,
+      title: isReceiver && row.status === 'Pendiente'
+        ? 'Nueva solicitud recibida'
+        : row.status === 'En Proceso'
+          ? 'Intercambio en curso'
+          : row.status === 'Completada'
+            ? 'Intercambio completado'
+            : row.status === 'Rechazada'
+              ? 'Solicitud rechazada'
+              : 'Solicitud enviada',
+    };
+  });
 }
 
 export async function getAdminMetrics(db, adminId) {
@@ -1339,6 +1514,24 @@ export async function getAdminReport(db, adminId, module, fromDate, toDate) {
       toDate,
     );
   }
+  if (module === 'Denuncias') {
+    return db.getAllAsync(
+      `SELECT content_reports.id AS folio, content_reports.content_type AS tipo,
+        content_reports.content_id AS contenidoId,
+        CASE content_reports.content_type
+          WHEN 'Curso' THEN (SELECT title FROM courses WHERE id = content_reports.content_id)
+          WHEN 'Servicio' THEN (SELECT title FROM services WHERE id = content_reports.content_id)
+        END AS contenido,
+        reporter.name AS denunciante, content_reports.reason AS motivo,
+        content_reports.status AS estado, content_reports.created_at AS fecha
+      FROM content_reports
+      JOIN users reporter ON reporter.id = content_reports.reporter_id
+      WHERE date(content_reports.created_at) BETWEEN date(?) AND date(?)
+      ORDER BY content_reports.created_at DESC, content_reports.id DESC`,
+      fromDate,
+      toDate,
+    );
+  }
   throw new Error('Selecciona un módulo válido para el reporte.');
 }
 
@@ -1417,7 +1610,6 @@ export async function getCourseCategories(db) {
     FROM categories
     LEFT JOIN courses ON courses.category_id = categories.id AND courses.active = 1
     GROUP BY categories.id, categories.name
-    HAVING COUNT(courses.id) > 0
     ORDER BY categories.name`,
   );
 }
@@ -1433,9 +1625,11 @@ export async function getCourses(db, userId = null, categoryId = null) {
 
   const rows = await db.getAllAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
+      courses.seed_key AS seedKey,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
       courses.syllabus, courses.level, courses.modality,
-      courses.created_by AS createdBy, users.name AS createdByName,
+      courses.created_by AS createdBy, courses.created_at AS createdAt,
+      users.name AS createdByName,
       categories.id AS categoryId, categories.name AS category,
       COALESCE((
         SELECT ROUND(AVG(course_ratings.rating), 1)
@@ -1455,7 +1649,7 @@ export async function getCourses(db, userId = null, categoryId = null) {
     JOIN categories ON categories.id = courses.category_id
     LEFT JOIN users ON users.id = courses.created_by
     ${where}
-    ORDER BY courses.title`,
+    ORDER BY courses.created_at DESC, courses.id DESC`,
     ...params,
   );
   return rows.map((row) => ({ ...row, isFavorite: Boolean(row.isFavorite) }));
@@ -1465,6 +1659,7 @@ export async function getCourseById(db, courseId, userId = null) {
   if (userId !== null) await assertCurrentUser(db, userId);
   const row = await db.getFirstAsync(
     `SELECT courses.id, courses.title, courses.description, courses.instructor,
+      courses.seed_key AS seedKey,
       courses.image_url AS imageUrl, courses.duration_hours AS durationHours,
       courses.syllabus, courses.level, courses.modality, courses.created_by AS createdBy,
       categories.id AS categoryId, categories.name AS category,
@@ -1490,17 +1685,29 @@ export async function getCourseById(db, courseId, userId = null) {
         SELECT 1 FROM course_enrollments
         WHERE course_enrollments.course_id = courses.id
           AND course_enrollments.student_id = ?
-      ) AS isEnrolled
+      ) AS isEnrolled,
+      courses.created_by = ? AS isInstructor,
+      EXISTS (
+        SELECT 1 FROM course_enrollments
+        WHERE course_enrollments.course_id = courses.id
+      ) AS hasEnrolledStudents
     FROM courses
     JOIN categories ON categories.id = courses.category_id
     WHERE courses.id = ? AND courses.active = 1`,
     userId,
     userId,
     userId,
+    userId,
     courseId,
   );
   return row
-    ? { ...row, isFavorite: Boolean(row.isFavorite), isEnrolled: Boolean(row.isEnrolled) }
+    ? {
+        ...row,
+        isFavorite: Boolean(row.isFavorite),
+        isEnrolled: Boolean(row.isEnrolled),
+        isInstructor: Boolean(row.isInstructor),
+        hasEnrolledStudents: Boolean(row.hasEnrolledStudents),
+      }
     : null;
 }
 
@@ -1574,7 +1781,7 @@ export async function getCourseComments(db, courseId) {
   return db.getAllAsync(
     `SELECT course_comments.id, course_comments.body,
       course_comments.created_at AS createdAt, users.id AS authorId,
-      users.name AS authorName
+      users.name AS authorName, users.demo_seed AS isDemo
     FROM course_comments
     JOIN courses ON courses.id = course_comments.course_id AND courses.active = 1
     JOIN users ON users.id = course_comments.author_id AND users.active = 1
@@ -1716,8 +1923,8 @@ export async function toggleCourseFavorite(db, userId, courseId) {
   return isFavorite;
 }
 
-async function insertCourse(db, userId, course, requiredRole) {
-  const sessionUser = await assertCurrentUser(db, userId, requiredRole);
+async function insertCourse(db, userId, course) {
+  const sessionUser = await assertRegularUser(db, userId);
   const input = course && typeof course === 'object' ? course : {};
   const creator = await db.getFirstAsync(
     'SELECT name FROM users WHERE id = ? AND active = 1',
@@ -1727,11 +1934,7 @@ async function insertCourse(db, userId, course, requiredRole) {
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   const description = typeof input.description === 'string' ? input.description.trim() : '';
   const syllabus = typeof input.syllabus === 'string' ? input.syllabus.trim() : '';
-  const instructor = requiredRole === USER_ROLE
-    ? creator.name
-    : typeof input.instructor === 'string'
-      ? input.instructor.trim()
-      : '';
+  const instructor = creator.name;
   const imageUrl = typeof input.imageUrl === 'string' ? input.imageUrl.trim() || null : null;
   if (!title || !description || !syllabus || !instructor) {
     throw new Error('Completa el título, la descripción, el temario y el instructor.');
@@ -1773,8 +1976,8 @@ async function insertCourse(db, userId, course, requiredRole) {
 
     await db.runAsync(
       `INSERT INTO courses
-        (category_id, title, description, instructor, image_url, duration_hours, syllabus, level, modality, created_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (category_id, title, description, instructor, image_url, duration_hours, syllabus, level, modality, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%d %H:%M:%f', 'now'))`,
       input.categoryId,
       title,
       description,
@@ -1789,12 +1992,8 @@ async function insertCourse(db, userId, course, requiredRole) {
   });
 }
 
-export async function addCourse(db, adminId, course) {
-  await insertCourse(db, adminId, course, ADMIN_ROLE);
-}
-
 export async function createUserCourse(db, userId, course) {
-  await insertCourse(db, userId, course, USER_ROLE);
+  await insertCourse(db, userId, course);
 }
 
 async function assertCourseHasNoEnrollments(db, courseId) {
@@ -1837,10 +2036,44 @@ export async function adminDeleteCourse(db, adminId, courseId) {
   });
 }
 
+export async function reportContent(db, userId, contentType, contentId, reason) {
+  if (!['Curso', 'Servicio'].includes(contentType)) {
+    throw new Error('Selecciona un curso o servicio válido.');
+  }
+  if (!Number.isInteger(contentId) || contentId < 1) {
+    throw new Error('Selecciona una publicación válida.');
+  }
+  const normalizedReason = typeof reason === 'string' ? reason.trim() : '';
+  if (normalizedReason.length < 10) {
+    throw new Error('Describe el motivo con al menos 10 caracteres.');
+  }
+  if (normalizedReason.length > 1000) {
+    throw new Error('El motivo no puede superar 1000 caracteres.');
+  }
+  await assertRegularUser(db, userId);
+
+  const table = contentType === 'Curso' ? 'courses' : 'services';
+  const content = await db.getFirstAsync(
+    `SELECT id FROM ${table} WHERE id = ? AND active = 1`,
+    contentId,
+  );
+  if (!content) throw new Error('Esta publicación ya no está disponible.');
+
+  await db.runAsync(
+    `INSERT INTO content_reports (reporter_id, content_type, content_id, reason)
+    VALUES (?, ?, ?, ?)`,
+    userId,
+    contentType,
+    contentId,
+    normalizedReason,
+  );
+}
+
 export async function getServices(db) {
   return db.getAllAsync(
-    `SELECT s.id, s.title, s.description, s.syllabus, s.hours, s.modality,
-      s.location, s.spots, u.name AS tutor, c.name AS category
+    `SELECT s.id, s.title, s.description, s.image_url AS imageUrl,
+      s.syllabus, s.hours, s.modality, s.location, s.spots,
+      s.created_at AS createdAt, u.name AS tutor, c.name AS category
     FROM services s
     JOIN users u ON u.id = s.owner_id
     JOIN categories c ON c.id = s.category_id
@@ -1854,7 +2087,8 @@ export async function getServiceById(db, serviceId) {
     throw new Error('Selecciona un servicio válido.');
   }
   return db.getFirstAsync(
-    `SELECT s.id, s.owner_id AS ownerId, s.title, s.description, s.hours,
+    `SELECT s.id, s.owner_id AS ownerId, s.title, s.description,
+      s.image_url AS imageUrl, s.hours,
       s.syllabus,
       s.modality, s.location, s.availability_days AS availabilityDays,
       s.availability_hours AS availabilityHours, s.spots,
@@ -1893,6 +2127,7 @@ export async function addService(db, userId, service) {
   const title = service.title.trim();
   const description = service.description.trim();
   const syllabus = typeof service.syllabus === 'string' ? service.syllabus.trim() : '';
+  const imageUrl = typeof service.imageUrl === 'string' ? service.imageUrl.trim() || null : null;
   if (!title || !description || !syllabus) {
     throw new Error('Completa el título, la descripción y el temario.');
   }
@@ -1904,6 +2139,14 @@ export async function addService(db, userId, service) {
   if (!['En Línea', 'Presencial'].includes(service.modality)) {
     throw new Error('Selecciona una modalidad válida.');
   }
+  if (
+    imageUrl &&
+    !/^https:\/\/\S+$/i.test(imageUrl) &&
+    !/^(file|content):\/\/\S+$/i.test(imageUrl) &&
+    !/^blob:\S+$/i.test(imageUrl)
+  ) {
+    throw new Error('La imagen debe ser una dirección HTTPS válida o una foto seleccionada del dispositivo.');
+  }
   const category = await db.getFirstAsync(
     'SELECT id FROM categories WHERE id = ?',
     service.categoryId,
@@ -1912,12 +2155,13 @@ export async function addService(db, userId, service) {
 
   const result = await db.runAsync(
     `INSERT INTO services
-      (owner_id, category_id, title, description, syllabus, hours, modality, location)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      (owner_id, category_id, title, description, image_url, syllabus, hours, modality, location, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%d %H:%M:%f', 'now'))`,
     userId,
     service.categoryId,
     title,
     description,
+    imageUrl,
     syllabus,
     service.hours,
     service.modality,
@@ -1929,7 +2173,8 @@ export async function addService(db, userId, service) {
 export async function getOwnedServices(db, userId) {
   await assertRegularUser(db, userId);
   return db.getAllAsync(
-    `SELECT s.id, s.title, s.description, s.hours, s.modality, s.location,
+    `SELECT s.id, s.title, s.description, s.image_url AS imageUrl,
+      s.hours, s.modality, s.location,
       s.availability_days AS availabilityDays,
       s.availability_hours AS availabilityHours,
       c.name AS category, s.created_at AS createdAt
@@ -2284,6 +2529,76 @@ export async function sendChatMessage(db, userId, requestId, body) {
   await db.runAsync(
     'INSERT INTO chat_messages (request_id, sender_id, body) VALUES (?, ?, ?)',
     requestId,
+    userId,
+    message,
+  );
+}
+
+async function assertCourseChatAccess(db, userId, courseId) {
+  if (!Number.isInteger(courseId) || courseId < 1) {
+    throw new Error('Selecciona un curso válido.');
+  }
+  await assertRegularUser(db, userId);
+  const course = await db.getFirstAsync(
+    `SELECT courses.id, courses.title, courses.instructor,
+      courses.created_by AS instructorId,
+      EXISTS (
+        SELECT 1 FROM course_enrollments
+        WHERE course_enrollments.course_id = courses.id
+          AND course_enrollments.student_id = ?
+      ) AS isEnrolled,
+      EXISTS (
+        SELECT 1 FROM course_enrollments
+        WHERE course_enrollments.course_id = courses.id
+      ) AS hasEnrolledStudents
+    FROM courses
+    WHERE courses.id = ? AND courses.active = 1`,
+    userId,
+    courseId,
+  );
+  if (!course) throw new Error('Este curso ya no está disponible.');
+
+  const isInstructor = course.instructorId === userId && Boolean(course.hasEnrolledStudents);
+  if (!isInstructor && !course.isEnrolled) {
+    throw new Error('Solo las personas inscritas y el instructor pueden usar el chat del curso.');
+  }
+  return {
+    ...course,
+    counterpart: isInstructor ? 'personas inscritas' : course.instructor,
+  };
+}
+
+export async function getCourseChat(db, userId, courseId) {
+  const course = await assertCourseChatAccess(db, userId, courseId);
+  const messages = await db.getAllAsync(
+    `SELECT course_chat_messages.id, course_chat_messages.sender_id AS senderId,
+      users.name AS senderName, course_chat_messages.body,
+      course_chat_messages.created_at AS createdAt
+    FROM course_chat_messages
+    JOIN users ON users.id = course_chat_messages.sender_id
+    WHERE course_chat_messages.course_id = ?
+    ORDER BY course_chat_messages.created_at, course_chat_messages.id`,
+    courseId,
+  );
+  return {
+    request: {
+      id: course.id,
+      serviceTitle: course.title,
+      counterpart: course.counterpart,
+      context: 'course',
+    },
+    messages,
+  };
+}
+
+export async function sendCourseChatMessage(db, userId, courseId, body) {
+  const message = typeof body === 'string' ? body.trim() : '';
+  if (!message) throw new Error('Escribe un mensaje antes de enviarlo.');
+  if (message.length > 1000) throw new Error('El mensaje no puede superar 1000 caracteres.');
+  await assertCourseChatAccess(db, userId, courseId);
+  await db.runAsync(
+    'INSERT INTO course_chat_messages (course_id, sender_id, body) VALUES (?, ?, ?)',
+    courseId,
     userId,
     message,
   );

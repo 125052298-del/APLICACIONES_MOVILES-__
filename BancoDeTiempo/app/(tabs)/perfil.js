@@ -11,6 +11,7 @@ import {
   getOwnedServices,
   deleteCourse,
   deleteService,
+  getUserSkills,
   toggleCourseFavorite,
 } from '../../services/database';
 
@@ -31,6 +32,7 @@ function PerfilContent() {
     favorites: [],
     owned: [],
     services: [],
+    skills: [],
   });
   const [courseFeedbackState, setCourseFeedbackState] = useState(null);
   const [deletingCourse, setDeletingCourse] = useState(false);
@@ -41,21 +43,22 @@ function PerfilContent() {
 
   const loadProfileCourses = useCallback(async () => {
     if (!user) {
-      setProfileCourses({ userId: null, favorites: [], owned: [], services: [] });
+      setProfileCourses({ userId: null, favorites: [], owned: [], services: [], skills: [] });
       return;
     }
     if (user.role !== USER_ROLE) {
-      setProfileCourses({ userId: user.id, favorites: [], owned: [], services: [] });
+      setProfileCourses({ userId: user.id, favorites: [], owned: [], services: [], skills: [] });
       setCourseFeedback(null);
       return;
     }
 
-    const [favorites, owned, services] = await Promise.all([
+    const [favorites, owned, services, skills] = await Promise.all([
       getFavoriteCourses(db, user.id),
       getOwnedCourses(db, user.id),
       getOwnedServices(db, user.id),
+      getUserSkills(db, user.id),
     ]);
-    setProfileCourses({ userId: user.id, favorites, owned, services });
+    setProfileCourses({ userId: user.id, favorites, owned, services, skills });
     setCourseFeedback(null);
   }, [db, setCourseFeedback, user]);
 
@@ -77,8 +80,6 @@ function PerfilContent() {
 
   function navigate(label) {
     const paths = {
-      Publicar: '/(tabs)/publicar',
-      'Publicar curso': '/publicar-curso',
       Cursos: '/cursos',
       Favoritos: '/favoritos',
       Admin: '/admin',
@@ -86,8 +87,7 @@ function PerfilContent() {
       Horario: '/publicar-paso2',
     };
     if (!paths[label]) return;
-    if (label === 'Publicar') router.replace(paths[label]);
-    else router.push(paths[label]);
+    router.push(paths[label]);
   }
 
   async function toggleFavorite(course) {
@@ -141,11 +141,12 @@ function PerfilContent() {
     : null;
   const visibleCourses = profileCourses.userId === user?.id
     ? profileCourses
-    : { favorites: [], owned: [], services: [] };
+    : { favorites: [], owned: [], services: [], skills: [] };
 
   return (
     <PerfilScreen
       user={user}
+      userSkills={visibleCourses.skills}
       favoriteCourses={visibleCourses.favorites}
       ownedCourses={visibleCourses.owned}
       ownedServices={visibleCourses.services}

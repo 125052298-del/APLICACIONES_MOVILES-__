@@ -47,7 +47,13 @@ function NotificationsContent() {
       notifications={notifications}
       loading={loading}
       feedback={feedback}
-      onOpen={() => router.push('/(tabs)/intercambios')}
+      onOpen={(notification) => {
+        if (notification.type === 'course') {
+          router.push(`/curso/${notification.contentId}`);
+        } else {
+          router.push('/(tabs)/intercambios');
+        }
+      }}
       onBack={() => router.replace('/(tabs)/perfil')}
     />
   );

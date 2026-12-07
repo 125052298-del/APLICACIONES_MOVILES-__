@@ -16,16 +16,29 @@ export default function DetalleCursoScreen({
   commentBusy = false,
   ratingBusy = false,
   enrollBusy = false,
+  reportBusy = false,
   onBack,
   onLogin,
   onEnroll,
+  onOpenChat,
+  onOpenNotifications,
   onToggleFavorite,
   onChangeComment,
   onSubmitComment,
   onRate,
+  onReport,
 }) {
   const [imageError, setImageError] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
   const hasEnoughCredits = user && course && user.available >= course.durationHours;
+
+  async function submitReport() {
+    if (await onReport(reportReason)) {
+      setReportReason('');
+      setReportOpen(false);
+    }
+  }
 
   return (
     <Page>
@@ -119,6 +132,25 @@ export default function DetalleCursoScreen({
                   </Btn>
                 </>
               )}
+              {course.isEnrolled || (course.isInstructor && course.hasEnrolledStudents) ? (
+                <>
+                  <Btn
+                    outline
+                    color={C.blue}
+                    onPress={onOpenChat}
+                    style={{ marginTop: 10 }}
+                  >
+                    Abrir chat del curso
+                  </Btn>
+                  <Btn
+                    outline
+                    color={C.purple}
+                    onPress={onOpenNotifications}
+                  >
+                    Ver notificaciones y horas
+                  </Btn>
+                </>
+              ) : null}
             </Card>
           ) : null}
           <Card>
@@ -144,11 +176,16 @@ export default function DetalleCursoScreen({
             <T bold style={{ marginTop: 16 }}>Calificación del curso</T>
             <T color={C.muted} style={{ marginTop: 5 }}>
               {course.ratingCount
-                ? `${Number(course.averageRating).toFixed(1)} / 5 · ${course.ratingCount} ${
+                ? `★ ${Number(course.averageRating).toFixed(1)} / 5 · ${course.ratingCount} ${
                     course.ratingCount === 1 ? 'calificación' : 'calificaciones'
                   }`
-                : 'Este curso todavía no tiene calificaciones.'}
+                : '☆☆☆☆☆ · Este curso todavía no tiene calificaciones.'}
             </T>
+            {course.seedKey && course.ratingCount > 0 ? (
+              <T size={12} color={C.muted} style={{ marginTop: 3 }}>
+                Calificaciones de demostración
+              </T>
+            ) : null}
             {user ? (
               <>
                 <T size={12} color={C.muted} style={{ marginTop: 10 }}>
@@ -184,7 +221,7 @@ export default function DetalleCursoScreen({
             )}
           </Card>
           <Card>
-            <T bold size={17}>Comentarios de la comunidad ({comments.length})</T>
+            <T bold size={17}>Reseñas y comentarios ({comments.length})</T>
             {commentsLoading ? (
               <T color={C.muted} style={{ marginTop: 10 }}>Cargando comentarios...</T>
             ) : comments.length ? (
@@ -198,7 +235,11 @@ export default function DetalleCursoScreen({
                     paddingTop: 12,
                   }}
                 >
-                  <T size={13} bold color={C.blue}>{comment.authorName}</T>
+                  <T size={13} bold color={C.blue}>
+                    {comment.isDemo
+                      ? `${comment.authorName} · opinión de demostración`
+                      : comment.authorName}
+                  </T>
                   <T size={14} style={{ marginTop: 5 }}>{comment.body}</T>
                 </View>
               ))
@@ -248,6 +289,45 @@ export default function DetalleCursoScreen({
           ) : !user ? (
             <Btn outline color={C.blue} onPress={onLogin}>
               Inicia sesión para guardar en favoritos
+            </Btn>
+          ) : null}
+          {user?.role === USER_ROLE ? (
+            <Card>
+              <T bold size={16}>¿Hay un problema con este curso?</T>
+              {reportOpen ? (
+                <>
+                  <Input
+                    placeholder="Describe el motivo del reporte (mínimo 10 caracteres)"
+                    value={reportReason}
+                    onChangeText={setReportReason}
+                    multiline
+                    maxLength={1000}
+                  />
+                  <Btn
+                    color="#b42318"
+                    onPress={submitReport}
+                    disabled={reportBusy || reportReason.trim().length < 10}
+                  >
+                    {reportBusy ? 'Enviando reporte...' : 'Enviar reporte'}
+                  </Btn>
+                  <Btn
+                    outline
+                    color={C.muted}
+                    onPress={() => setReportOpen(false)}
+                    disabled={reportBusy}
+                  >
+                    Cancelar
+                  </Btn>
+                </>
+              ) : (
+                <Btn outline color="#b42318" onPress={() => setReportOpen(true)}>
+                  Reportar curso
+                </Btn>
+              )}
+            </Card>
+          ) : !user ? (
+            <Btn outline color="#b42318" onPress={onLogin}>
+              Inicia sesión para reportar este curso
             </Btn>
           ) : null}
         </>

@@ -54,9 +54,16 @@ export default function CourseCard({
         {course.description}
       </T>
       {course.ratingCount > 0 ? (
-        <T size={12} color="#a56b00" style={{ marginTop: 6 }}>
-          ★ {Number(course.averageRating).toFixed(1)} ({course.ratingCount})
-        </T>
+        <>
+          <T size={12} color="#a56b00" style={{ marginTop: 6 }}>
+            ★ {Number(course.averageRating).toFixed(1)} ({course.ratingCount})
+          </T>
+          {course.seedKey ? (
+            <T size={11} color={C.muted} style={{ marginTop: 2 }}>
+              Calificaciones de demostración
+            </T>
+          ) : null}
+        </>
       ) : null}
       <Row style={{ marginTop: 10 }}>
         <T size={12} color={C.blue}>

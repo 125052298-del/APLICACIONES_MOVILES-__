@@ -34,11 +34,21 @@ export default function NotificacionesScreen({
           <T style={{ marginTop: 5 }}>
             {notification.counterpart} · {notification.serviceTitle} · {notification.hours} h
           </T>
+          {notification.balanceMessage ? (
+            <T
+              bold
+              color={notification.amount < 0 ? '#b42318' : C.green}
+              style={{ marginTop: 5 }}
+            >
+              {notification.balanceMessage}
+            </T>
+          ) : null}
           <T color={C.muted} size={11} style={{ marginTop: 4 }}>
-            Solicitud creada {new Date(notification.createdAt).toLocaleString()}
+            {notification.type === 'course' ? 'Inscripción registrada' : 'Solicitud creada'}{' '}
+            {new Date(notification.createdAt).toLocaleString()}
           </T>
           <Btn outline color={C.blue} onPress={() => onOpen(notification)}>
-            Ver intercambios
+            {notification.type === 'course' ? 'Ver curso' : 'Ver intercambios'}
           </Btn>
         </Card>
       )) : !loading ? (

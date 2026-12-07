@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Image } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { Page, T, Card, Btn, Chips, Input, C } from '../components/UI';
 
 export default function PublicarScreen({
@@ -16,6 +18,8 @@ export default function PublicarScreen({
   const [hours, setHours] = useState('1');
   const [modality, setModality] = useState('En Línea');
   const [location, setLocation] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [photoError, setPhotoError] = useState('');
 
   const selectedCategory = Math.max(
     0,
@@ -32,7 +36,30 @@ export default function PublicarScreen({
       hours: Number(hours),
       modality,
       location,
+      imageUrl,
     });
+  }
+
+  async function selectImage() {
+    setPhotoError('');
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [16, 9],
+        quality: 0.8,
+      });
+      if (!result.canceled) {
+        const selectedUri = result.assets?.[0]?.uri;
+        if (!selectedUri) {
+          setPhotoError('No se pudo obtener la imagen seleccionada. Inténtalo de nuevo.');
+          return;
+        }
+        setImageUrl(selectedUri);
+      }
+    } catch (error) {
+      setPhotoError(`No se pudo seleccionar la imagen: ${error.message}`);
+    }
   }
 
   return (
@@ -71,6 +98,39 @@ export default function PublicarScreen({
           multiline
           maxLength={2000}
         />
+        <T bold>Imagen del servicio (opcional)</T>
+        <Btn outline color={C.blue} onPress={selectImage} disabled={busy}>
+          {imageUrl ? 'Cambiar imagen' : 'Elegir imagen'}
+        </Btn>
+        {imageUrl ? (
+          <>
+            <Image
+              source={{ uri: imageUrl }}
+              accessibilityLabel={`Vista previa de la imagen de ${title || 'el servicio'}`}
+              resizeMode="cover"
+              onError={() => setPhotoError('No se pudo mostrar la imagen seleccionada.')}
+              style={{
+                width: '100%',
+                height: 160,
+                borderRadius: 12,
+                backgroundColor: '#e8eef5',
+                marginBottom: 10,
+              }}
+            />
+            <Btn
+              outline
+              color="#b42318"
+              onPress={() => {
+                setImageUrl('');
+                setPhotoError('');
+              }}
+              disabled={busy}
+            >
+              Quitar imagen
+            </Btn>
+          </>
+        ) : null}
+        {photoError ? <T color="#b42318" size={13}>{photoError}</T> : null}
         <T bold>Temario o actividades de la sesión</T>
         <Input
           placeholder={'Actividad 1: Preparación\nActividad 2: Práctica guiada\nActividad 3: Cierre'}

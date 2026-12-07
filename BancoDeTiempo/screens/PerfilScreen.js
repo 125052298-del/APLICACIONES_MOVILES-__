@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Page, T, Card, Btn, Row, C } from '../components/UI';
+import { Page, T, Card, Btn, Row, C, Photo } from '../components/UI';
 import CourseCard from '../components/CourseCard';
 import { USER_ROLE } from '../utils/roles';
 
@@ -8,6 +8,7 @@ export default function PerfilScreen({
   favoriteCourses = [],
   ownedCourses = [],
   ownedServices = [],
+  userSkills = [],
   courseFeedback,
   deletingCourse = false,
   deletingService = false,
@@ -50,7 +51,7 @@ export default function PerfilScreen({
           <Card>
             <T bold>Regla del banco</T>
             <T color={C.muted} style={{ marginTop: 4 }}>
-              Cada hora de servicio equivale a un crédito. Al solicitar una sesión, los créditos se reservan hasta que se complete.
+              Cada hora equivale a un crédito. Las solicitudes reservan créditos; al inscribirte en un curso, las horas se descuentan de inmediato.
             </T>
           </Card>
           {user.role === USER_ROLE ? (
@@ -64,9 +65,45 @@ export default function PerfilScreen({
                   style={{ flex: 1, marginLeft: 8 }}
                   onPress={onOpenNotifications}
                 >
-                  Actividad
+                  Notificaciones
                 </Btn>
             </Row>
+          ) : null}
+          {user.role === USER_ROLE ? (
+            <>
+              <Row style={{ marginTop: 10, marginBottom: 8 }}>
+                <T bold size={18}>Habilidades de mi perfil</T>
+                <T size={12} color={C.muted}>{userSkills.length}</T>
+              </Row>
+              {userSkills.length ? (
+                <Card>
+                  {userSkills.map((skill) => (
+                    <Row
+                      key={skill.id}
+                      style={{
+                        borderBottomWidth: 1,
+                        borderBottomColor: C.border,
+                        paddingVertical: 8,
+                      }}
+                    >
+                      <T bold style={{ flex: 1 }}>{skill.name}</T>
+                      <T color={C.blue}>{skill.level}</T>
+                    </Row>
+                  ))}
+                </Card>
+              ) : (
+                <Card>
+                  <T color={C.muted}>Aún no has agregado habilidades.</T>
+                  <Btn
+                    outline
+                    color={C.blue}
+                    onPress={() => onNavigate('Habilidades')}
+                  >
+                    Agregar una habilidad
+                  </Btn>
+                </Card>
+              )}
+            </>
           ) : null}
           {user.role === USER_ROLE ? (
             <Row>
@@ -91,19 +128,11 @@ export default function PerfilScreen({
           <Btn outline color={C.blue} onPress={onOpenSettings}>
             Ajustes de cuenta
           </Btn>
-          {user.role === USER_ROLE ? (
-            <Btn outline color={C.blue} onPress={() => onNavigate('Publicar')}>
-              Publicar un servicio
-            </Btn>
-          ) : null}
           <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
             Explorar cursos
           </Btn>
           {user.role === USER_ROLE ? (
             <>
-              <Btn outline color={C.blue} onPress={() => onNavigate('Publicar curso')}>
-                Publicar un curso
-              </Btn>
               <Btn outline color="#d94b67" onPress={() => onNavigate('Favoritos')}>
                 Mis cursos favoritos
               </Btn>
@@ -173,12 +202,7 @@ export default function PerfilScreen({
                   />
                 ))
               ) : (
-                <Card>
-                  <T color={C.muted}>Aún no has publicado servicios.</T>
-                  <Btn outline color={C.blue} onPress={() => onNavigate('Publicar')}>
-                    Publicar un servicio
-                  </Btn>
-                </Card>
+                <Card><T color={C.muted}>Aún no has publicado servicios.</T></Card>
               )}
             </>
           ) : null}
@@ -217,6 +241,7 @@ function OwnedServiceCard({ service, onDelete, deleting }) {
 
   return (
     <Card>
+      {service.imageUrl ? <Photo uri={service.imageUrl} height={150} /> : null}
       <T size={12} bold color={C.green}>{service.category}</T>
       <T size={17} bold style={{ marginTop: 5 }}>{service.title}</T>
       <T size={13} color={C.muted} style={{ marginTop: 5 }}>{service.description}</T>
