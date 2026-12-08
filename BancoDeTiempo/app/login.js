@@ -53,7 +53,7 @@ export default function LoginRoute() {
           name,
           email,
           password,
-          role: isAdmin ? ADMIN_ROLE : USER_ROLE,
+          role: USER_ROLE,
         });
       } else {
         authenticatedUser = await login({

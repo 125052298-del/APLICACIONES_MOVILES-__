@@ -51,8 +51,8 @@ export default function CatalogoScreen({
         ¿Qué quieres aprender hoy?
       </T>
       <Row>
-        <Btn outline color={C.blue} style={{ flex: 1 }} onPress={() => onNavigate('Cursos')}>
-          Ver cursos
+        <Btn outline color={C.blue} style={{ flex: 1 }} onPress={() => onNavigate('Categorías')}>
+          Categorías
         </Btn>
         <Btn outline color="#d94b67" style={{ flex: 1, marginLeft: 8 }} onPress={() => onNavigate('Favoritos')}>
           Favoritos

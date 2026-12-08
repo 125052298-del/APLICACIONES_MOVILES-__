@@ -39,7 +39,6 @@ export default function InvitadoScreen({
       </Card>
       <Row>
         <T bold size={19}>Servicios disponibles</T>
-        <Btn outline color={C.blue} onPress={() => onNavigate('Catálogo')}>Ver catálogo</Btn>
       </Row>
       {visibleServices.length ? visibleServices.map((service) => (
         <Service

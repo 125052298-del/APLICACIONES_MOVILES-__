@@ -57,15 +57,6 @@ export default function InicioScreen({
             {user ? `${user.reserved} h en reserva` : 'Inicia sesión para ver tu saldo'}
           </T>
         </Row>
-        {user ? (
-          <Btn outline color="white" onPress={() => onNavigate('Publicar')}>
-            Publicar un servicio
-          </Btn>
-        ) : (
-          <Btn outline color="white" onPress={() => onNavigate('Perfil')}>
-            Inicia sesión para participar
-          </Btn>
-        )}
       </GradientCard>
       {feedback ? (
         <Card>
@@ -115,17 +106,7 @@ export default function InicioScreen({
           ))}
         </>
       ) : null}
-      <Row style={{ marginVertical: 8 }}>
-        <T bold size={18}>Novedades de la comunidad</T>
-        <Btn
-          outline
-          color={C.blue}
-          style={{ marginVertical: 0 }}
-          onPress={() => onNavigate('Catálogo')}
-        >
-          Ver catálogo
-        </Btn>
-      </Row>
+      <T bold size={18} style={{ marginVertical: 8 }}>Novedades de la comunidad</T>
       {recentItems.length ? (
         recentItems.map(({ type, item }) => type === 'course' ? (
           <CourseCard

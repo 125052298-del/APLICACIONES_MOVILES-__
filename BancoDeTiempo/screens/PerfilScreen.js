@@ -128,9 +128,6 @@ export default function PerfilScreen({
           <Btn outline color={C.blue} onPress={onOpenSettings}>
             Ajustes de cuenta
           </Btn>
-          <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
-            Explorar cursos
-          </Btn>
           {user.role === USER_ROLE ? (
             <>
               <Btn outline color="#d94b67" onPress={() => onNavigate('Favoritos')}>
@@ -159,9 +156,6 @@ export default function PerfilScreen({
               ) : (
                 <Card>
                   <T color={C.muted}>Aún no tienes cursos favoritos.</T>
-                  <Btn outline color={C.blue} onPress={() => onNavigate('Cursos')}>
-                    Explorar cursos
-                  </Btn>
                 </Card>
               )}
               <Row style={{ marginTop: 10, marginBottom: 8 }}>
@@ -205,11 +199,6 @@ export default function PerfilScreen({
                 <Card><T color={C.muted}>Aún no has publicado servicios.</T></Card>
               )}
             </>
-          ) : null}
-          {user.role === 'ADMIN' ? (
-            <Btn color={C.blue} onPress={() => onNavigate('Admin')}>
-              Panel administrativo
-            </Btn>
           ) : null}
           <Btn outline color="#b42318" onPress={onLogout}>
             Cerrar sesión

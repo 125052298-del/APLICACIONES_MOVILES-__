@@ -65,6 +65,7 @@ function CatalogoContent() {
     const paths = {
       Perfil: '/(tabs)/perfil',
       Cursos: '/cursos',
+      Categorías: '/categorias',
       Favoritos: '/favoritos',
     };
     if (!paths[label]) return;

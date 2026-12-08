@@ -20,6 +20,7 @@ function AppShell() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, ready } = useAuth();
+  const isAuthScreen = pathname === '/login' || pathname === '/recuperar-password';
   const isAdmin = user?.role === ADMIN_ROLE;
   const tabs = isAdmin ? undefined : USER_TABS;
   const routes = isAdmin
@@ -91,7 +92,7 @@ function AppShell() {
   return (
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false }} />
-      {ready ? (
+      {ready && !isAuthScreen ? (
         <Nav
           selected={selectedTab()}
           admin={isAdmin}

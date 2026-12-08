@@ -5,9 +5,9 @@
     "scheme": "bancodetiempo",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icon2.jpeg",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/icon2.jpeg",
       "resizeMode": "contain",
       "backgroundColor": "#0b2f3a"
     },
@@ -18,7 +18,7 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
+        "foregroundImage": "./assets/icon2.jpeg",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },

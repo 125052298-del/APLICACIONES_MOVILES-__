@@ -56,7 +56,7 @@ Los cursos nuevos guardan el identificador de su creador en `courses.created_by`
 - Al inscribirse a un curso se descuentan sus horas del saldo en una transacción SQLite; cuando hay instructor vinculado, recibe los créditos. Se impiden inscripciones repetidas, del creador y con saldo insuficiente, y el monedero registra el movimiento.
 - Detalle de cada curso disponible al pulsar su tarjeta desde Inicio, Catálogo, favoritos o el perfil. Inicio conserva su diseño original y muestra cursos disponibles. El botón de regreso conserva la pantalla de origen y usa el catálogo como alternativa al abrir un enlace directo. El perfil de usuario muestra sus cursos favoritos y publicados, permite abrir sus detalles y eliminar únicamente los propios. Los administradores no ven ni gestionan favoritos o cursos personales desde el perfil. También muestra los servicios publicados por la cuenta normal y permite retirarlos del catálogo, conservando el historial si ya tuvieron intercambios.
 - Las calificaciones de 1 a 5 estrellas y los comentarios de cursos se guardan en SQLite y aparecen en el detalle y el catálogo. Cada cuenta puede actualizar su calificación y publicar comentarios con su nombre; solo cuentas de la misma instalación ven las aportaciones entre sí. Algunos cursos iniciales incluyen calificaciones y opiniones de demostración, identificadas como tales.
-- Durante el registro se puede elegir `USUARIO` o `ADMIN`. Cualquier persona que pueda registrarse puede elegir ADMIN y acceder a las herramientas administrativas; es una opción para esta demostración local, no apropiada para una instalación pública. Los administradores también pueden conceder o retirar roles desde Gestión de usuarios, que protege la última cuenta administradora activa.
+- Durante el registro solo se crean cuentas `USUARIO`. El acceso `ADMIN` queda reservado para las cuentas administradoras de demostración o para la asignación controlada desde Gestión de usuarios, que protege la última cuenta administradora activa.
 - Al iniciar sesión se elige Usuario o Administrador; la selección debe coincidir con el rol guardado en SQLite y determina la vista de destino.
 - La barra inferior permanece visible en todas las pantallas. Invitados y usuarios ven Inicio, Catálogo, Publicar, Intercambios y Perfil; Publicar e Intercambios piden iniciar sesión. Administradores ven su navegación de gestión.
 - Panel administrador para crear, renombrar y eliminar categorías (si no tienen cursos o servicios asociados) y publicar cursos sin títulos duplicados. El panel ya no muestra la lista del catálogo; el acceso al catálogo es una pantalla separada. Gestión de usuarios permite buscar cuentas, suspender o reactivar usuarios, y asignar o retirar el rol de administrador.
@@ -64,17 +64,19 @@ Los cursos nuevos guardan el identificador de su creador en `courses.created_by`
 - Visor aislado disponible en `/ui-preview` con las interfaces de `screens/`. Permite recorrerlas sin iniciar sesión ni inicializar o consultar SQLite; usa datos de muestra en memoria y no ejecuta operaciones reales.
 - Navegación inferior con Expo Router.
 
-La base incluye cuentas, cursos, servicios y solicitudes ficticias para demostración. Las credenciales de abajo son públicas, solo para pruebas locales; no las reutilices ni las uses para datos reales. Cada dispositivo/navegador tiene su propia base.
+La base incluye cuentas, cursos, servicios y solicitudes ficticias para demostración. Las credenciales de abajo son todas las cuentas demo sembradas por la aplicación y son públicas solo para pruebas locales; no las reutilices ni las uses para datos reales. Las cuentas creadas manualmente no pueden documentarse aquí porque sus credenciales las define cada usuario. Cada dispositivo/navegador tiene su propia base.
 
-| Rol | Correo | Contraseña |
-| --- | --- | --- |
-| Administrador | `admin.central@example.test` | `TiempoDemo2026!` |
-| Administrador | `admin.secundario@example.test` | `TiempoDemo2026!` |
-| Usuario | `carlos.mendoza@example.test` | `TiempoDemo2026!` |
-| Usuario | `ana.ruiz@example.test` | `TiempoDemo2026!` |
-| Usuario | `pablo.rios@example.test` | `TiempoDemo2026!` |
-| Usuario | `sofia.lopez@example.test` | `TiempoDemo2026!` |
-| Usuario | `valeria.cruz@example.test` | `TiempoDemo2026!` |
+| Nombre | Rol | Correo | Contraseña |
+| --- | --- | --- | --- |
+| Admin Central | Administrador | `admin.central@example.test` | `TiempoDemo2026!` |
+| Admin Secundario | Administrador | `admin.secundario@example.test` | `TiempoDemo2026!` |
+| Carlos Mendoza | Usuario | `carlos.mendoza@example.test` | `TiempoDemo2026!` |
+| Ana Ruiz | Usuario | `ana.ruiz@example.test` | `TiempoDemo2026!` |
+| Pablo Ríos | Usuario | `pablo.rios@example.test` | `TiempoDemo2026!` |
+| Sofía López | Usuario | `sofia.lopez@example.test` | `TiempoDemo2026!` |
+| Valeria Cruz | Usuario | `valeria.cruz@example.test` | `TiempoDemo2026!` |
+
+El icono usado para el APK se configura en `app.json` con `assets/icon2.jpeg`. Para que el cambio aparezca en el APK es necesario crear una nueva compilación.
 
 Las imágenes de muestra se descargan desde Unsplash y requieren Internet; si una imagen no carga, se muestra un ícono de respaldo. Los créditos y cuentas son propios de cada instalación; esta aplicación no sincroniza datos entre dispositivos. Los datos se guardan localmente y no están cifrados como una base de datos del sistema bancario.
 

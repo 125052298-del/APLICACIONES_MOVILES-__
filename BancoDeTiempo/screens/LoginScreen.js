@@ -15,7 +15,6 @@ export default function LoginScreen({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
-  const [creatingAdmin, setCreatingAdmin] = useState(false);
   const [adminLogin, setAdminLogin] = useState(false);
 
   function submit() {
@@ -25,7 +24,7 @@ export default function LoginScreen({
       email,
       password,
       passwordConfirmation,
-      isAdmin: registering ? creatingAdmin : adminLogin,
+      isAdmin: adminLogin,
     });
   }
 
@@ -114,22 +113,6 @@ export default function LoginScreen({
             accessibilityLabel="Nombre completo"
           />
         )}
-        {registering ? (
-          <>
-            <T bold style={{ marginBottom: 4 }}>Tipo de cuenta</T>
-            <Chips
-              items={['Usuario', 'Administrador']}
-              selected={creatingAdmin ? 1 : 0}
-              color={C.blue}
-              onSelect={(index) => setCreatingAdmin(index === 1)}
-            />
-            {creatingAdmin ? (
-              <T size={12} color="#9b3d16" style={{ marginBottom: 8 }}>
-                Cualquiera puede elegir esta opción. La cuenta tendrá acceso completo al panel administrativo.
-              </T>
-            ) : null}
-          </>
-        ) : null}
         <Input
           placeholder="Correo electrónico"
           value={email}
@@ -163,9 +146,7 @@ export default function LoginScreen({
           {busy
             ? 'Procesando...'
             : registering
-              ? creatingAdmin
-                ? 'Crear cuenta administradora'
-                : 'Crear cuenta'
+              ? 'Crear cuenta'
               : 'Iniciar sesión'}
         </Btn>
         <Btn
@@ -173,7 +154,6 @@ export default function LoginScreen({
           color={C.blue}
           onPress={() => {
             setRegistering((current) => !current);
-            setCreatingAdmin(false);
             setAdminLogin(false);
             setPasswordConfirmation('');
           }}

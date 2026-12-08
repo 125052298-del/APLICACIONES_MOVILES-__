@@ -19,6 +19,24 @@ export const C = {
   purple: '#625cf0',
 };
 
+const COMMENT_AUTHOR_COLORS = [
+  '#213f91', '#087f75', '#b54708', '#9b2c7d',
+  '#2f6f3e', '#c0392b', '#5264ae', '#8a5a00',
+  '#176b87', '#6b3fa0', '#a33a55', '#3f6212',
+];
+
+export function getCommentAuthorColor(authorId, authorName = '') {
+  const numericId = Number(authorId);
+  if (Number.isInteger(numericId) && numericId > 0) {
+    return COMMENT_AUTHOR_COLORS[(numericId - 1) % COMMENT_AUTHOR_COLORS.length];
+  }
+  const hash = [...String(authorName)].reduce(
+    (total, character) => total + character.charCodeAt(0),
+    0,
+  );
+  return COMMENT_AUTHOR_COLORS[hash % COMMENT_AUTHOR_COLORS.length];
+}
+
 export function Page({ children, admin = false, tab, onNavigate }) {
   return (
     <LinearGradient

@@ -28,9 +28,6 @@ export default function IntercambiosScreen({
           <T color={C.muted}>
             Todavía no tienes intercambios. Explora el catálogo para encontrar algo que aprender.
           </T>
-          <Btn outline color={C.blue} onPress={() => onNavigate('Catálogo')}>
-            Explorar catálogo
-          </Btn>
         </Card>
       ) : (
         requests.map((request) => (

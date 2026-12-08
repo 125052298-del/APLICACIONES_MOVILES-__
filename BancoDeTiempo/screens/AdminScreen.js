@@ -26,17 +26,12 @@ export default function AdminScreen({
 
   return (
     <Page>
-      <Btn outline color={C.blue} onPress={onBack}>Volver al perfil</Btn>
       <GradientCard colors={['#222d73', '#554fc2']}>
         <T bold size={23} color="white">Panel administrativo</T>
         <T color="#eeefff" style={{ marginTop: 4 }}>
           Administra las cuentas y categorías, y modera los cursos de la comunidad.
         </T>
       </GradientCard>
-      <Btn outline color={C.blue} onPress={onBack}>Mi perfil</Btn>
-      <Btn outline color={C.blue} onPress={() => onNavigate('Usuarios')}>
-        Gestionar usuarios
-      </Btn>
       <Row>
         <Btn outline color={C.purple} style={{ flex: 1 }} onPress={() => onNavigate('Métricas')}>
           Métricas

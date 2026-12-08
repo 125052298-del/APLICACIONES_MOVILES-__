@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Card, C, Input, Page, T } from '../components/UI';
+import { Btn, Card, C, getCommentAuthorColor, Input, Page, T } from '../components/UI';
 import { USER_ROLE } from '../utils/roles';
 
 export default function DetalleCursoScreen({
@@ -235,7 +235,7 @@ export default function DetalleCursoScreen({
                     paddingTop: 12,
                   }}
                 >
-                  <T size={13} bold color={C.blue}>
+                  <T size={13} bold color={getCommentAuthorColor(comment.authorId, comment.authorName)}>
                     {comment.isDemo
                       ? `${comment.authorName} · opinión de demostración`
                       : comment.authorName}

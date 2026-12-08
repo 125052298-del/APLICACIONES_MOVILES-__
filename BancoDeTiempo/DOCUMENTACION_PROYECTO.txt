@@ -1,0 +1,326 @@
+DOCUMENTACIÓN DEL PROYECTO BANCO DE TIEMPO
+=========================================
+
+1. DESCRIPCIÓN GENERAL
+-----------------------
+
+Banco de Tiempo es una aplicación móvil desarrollada con Expo y React Native.
+Permite que los usuarios publiquen servicios, soliciten intercambios de tiempo,
+publiquen cursos, se inscriban en cursos y administren créditos.
+
+La aplicación funciona principalmente de forma local. La información se guarda
+en una base SQLite dentro del dispositivo o en el almacenamiento del navegador
+cuando se ejecuta en web. No depende de PHP, MySQL, XAMPP ni de un servidor
+externo para la autenticación o para las operaciones principales.
+
+Tecnologías principales:
+
+- Expo SDK 58.
+- React Native.
+- Expo Router.
+- Expo SQLite.
+- Expo Linear Gradient.
+- Expo Image Picker.
+- Ionicons.
+- ESLint con eslint-config-expo.
+
+
+2. ESTRUCTURA PRINCIPAL DEL PROYECTO
+-------------------------------------
+
+- app/
+  Contiene las rutas y pantallas administradas por Expo Router.
+
+- app/_layout.js
+  Es el layout raíz. Inicializa SQLite, AuthProvider, la navegación global y
+  el Stack principal.
+
+- app/(tabs)/
+  Contiene las pantallas principales del usuario: Inicio, Catálogo, Publicar,
+  Intercambios y Perfil.
+
+- screens/
+  Contiene los componentes visuales de las pantallas. Las rutas de app cargan
+  estos componentes y les pasan datos y funciones.
+
+- components/
+  Contiene componentes reutilizables como botones, tarjetas, campos, navegación,
+  búsqueda y tarjetas de cursos.
+
+- contexts/AuthContext.js
+  Mantiene la sesión activa, el usuario actual, el registro, el inicio de sesión,
+  la actualización del usuario y el cierre de sesión.
+
+- services/database.js
+  Contiene la inicialización de SQLite, migraciones, consultas y operaciones de
+  usuarios, cursos, servicios, comentarios, favoritos e intercambios.
+
+- utils/
+  Contiene utilidades como roles y navegación.
+
+- assets/
+  Contiene el icono, imágenes de inicio, imágenes adaptativas de Android y otros
+  recursos gráficos.
+
+
+3. EXPO ROUTER Y NAVEGACIÓN
+---------------------------
+
+Expo Router convierte los archivos dentro de app/ en rutas automáticamente.
+Por ejemplo:
+
+- app/login.js              -> /login
+- app/cursos.js             -> /cursos
+- app/categorias.js         -> /categorias
+- app/curso/[id].js         -> /curso/:id
+- app/(tabs)/catalogo.js    -> pantalla de catálogo del usuario
+
+Los archivos _layout.js definen los navegadores. El layout raíz utiliza Stack
+para mostrar las rutas y agrega la barra de navegación inferior personalizada.
+
+La navegación se realiza con useRouter de expo-router:
+
+- router.push('/ruta') agrega una pantalla al historial.
+- router.replace('/ruta') cambia la ruta actual sin conservarla en el historial.
+- router.back() regresa a la pantalla anterior.
+
+Las rutas dinámicas reciben parámetros, por ejemplo /curso/12. La pantalla
+app/curso/[id].js obtiene el id mediante useLocalSearchParams().
+
+La barra inferior cambia según el rol:
+
+- Usuario o invitado: Inicio, Catálogo, Publicar, Intercambios y Perfil.
+- Administrador: Panel, Catálogo, Usuarios y Perfil.
+
+La barra inferior no se muestra en las pantallas de inicio de sesión ni de
+recuperación de contraseña para que las interfaces de autenticación queden
+separadas de la navegación principal.
+
+Las pantallas de publicación e intercambios solicitan iniciar sesión cuando se
+accede como invitado.
+
+
+4. SQLITE Y PERSISTENCIA LOCAL
+------------------------------
+
+SQLite se conecta en app/_layout.js mediante SQLiteProvider:
+
+  <SQLiteProvider databaseName="banco-de-tiempo.db" onInit={initializeDatabase}>
+
+initializeDatabase, ubicado en services/database.js, crea las tablas si todavía
+no existen y ejecuta migraciones cuando se agregan nuevas columnas o funciones.
+
+Entre las tablas principales están:
+
+- users: usuarios, roles, créditos, contraseña cifrada mediante hash y estado.
+- local_session: sesión local activa.
+- categories: categorías de cursos y servicios.
+- courses: cursos, instructor, descripción, imagen, duración y estado.
+- course_comments: comentarios de cursos.
+- course_ratings: calificaciones de cursos.
+- course_favorites: cursos favoritos.
+- services: servicios publicados por usuarios.
+- requests: solicitudes e intercambios de servicios.
+- messages: mensajes de chat.
+- reports: reportes de contenido.
+
+Las operaciones importantes usan consultas parametrizadas para evitar insertar
+valores directamente dentro del SQL. Las transacciones se utilizan en acciones
+que deben modificar varios registros juntos, por ejemplo una inscripción a un
+curso y el descuento de créditos.
+
+La sesión se guarda en local_session. Al iniciar la aplicación, AuthContext
+consulta getCurrentUser() y restaura la sesión si existe.
+
+La base contiene cuentas demo creadas por database.js. Las credenciales se
+documentan en README.md y solo deben usarse para pruebas locales.
+
+
+5. AUTENTICACIÓN Y ROLES
+------------------------
+
+Existen dos roles principales:
+
+- USER_ROLE: usuario normal.
+- ADMIN_ROLE: administrador.
+
+El registro público crea cuentas normales. El selector Usuario/Administrador se
+mantiene únicamente en el formulario de inicio de sesión para indicar el tipo
+de cuenta con el que se desea entrar.
+
+AuthContext expone estas funciones:
+
+- register(credentials)
+- login(credentials)
+- refreshUser()
+- logout()
+
+RoleGuard protege rutas que solo pueden abrir ciertos roles. Las operaciones
+administrativas vuelven a validar el rol dentro de database.js, por lo que no
+se depende únicamente de ocultar botones en la interfaz.
+
+
+6. CURSOS E IMÁGENES
+--------------------
+
+Los cursos iniciales se crean en database.js durante la inicialización de la
+base. Cada curso puede tener una URL de imagen almacenada en el campo image_url.
+Las imágenes de demostración utilizan URLs de Unsplash.
+
+El flujo de imágenes es el siguiente:
+
+1. El usuario abre la pantalla de publicación de curso.
+2. Expo Image Picker permite seleccionar una imagen del dispositivo.
+3. La aplicación obtiene la URI seleccionada.
+4. La URI se guarda en el curso como image_url.
+5. CourseCard.js o DetalleCursoScreen.js muestran la imagen con el componente
+   Image de React Native.
+6. Si la imagen falla, se muestra una vista de respaldo con un icono.
+
+Las tarjetas de curso se reutilizan en Inicio, Catálogo, Favoritos, Perfil y
+el panel administrativo. CourseCard.js recibe propiedades como course,
+onViewDetails, onToggleFavorite y onDeleteCourse.
+
+Los cursos también tienen categoría, descripción, instructor, horas, nivel,
+modalidad, temario, calificación y estado activo.
+
+
+7. COMENTARIOS Y COLORES DE USUARIOS
+------------------------------------
+
+Los comentarios se guardan en course_comments y se relacionan con users por
+author_id. Al consultar comentarios se obtiene el nombre del autor.
+
+UI.js contiene getCommentAuthorColor(). Esta función utiliza el id del usuario
+para elegir un color estable de una paleta. Por ello, el nombre de cada usuario
+conserva el mismo color cada vez que se muestra el comentario.
+
+
+8. COMPONENTES VISUALES REUTILIZABLES
+-------------------------------------
+
+components/UI.js concentra estilos y componentes compartidos:
+
+- Page: fondo degradado, scroll y contenido general.
+- T: texto con tamaño, color y peso configurables.
+- Card: tarjeta blanca con bordes redondeados.
+- GradientCard: tarjeta con fondo degradado.
+- Btn: botón normal, outline o con degradado.
+- Row: fila horizontal con alineación y separación.
+- Search: campo de búsqueda.
+- Chips: botones de selección de categorías o filtros.
+- Nav: barra de navegación inferior.
+- Photo: imagen reutilizable.
+- Service: tarjeta de servicio.
+
+Estos componentes permiten mantener el mismo diseño en usuarios, invitados y
+administradores sin repetir todos los estilos en cada pantalla.
+
+
+9. LINEARGRADIENT
+-----------------
+
+LinearGradient proviene de expo-linear-gradient y se usa para crear fondos y
+botones con transición entre dos o más colores.
+
+Ejemplo conceptual utilizado por Page:
+
+  <LinearGradient
+    colors={['#edf4ff', '#effbf7', '#f5f0ff']}
+    start={{ x: 0, y: 0 }}
+    end={{ x: 1, y: 1 }}
+  >
+
+start y end indican la dirección del degradado. Las coordenadas van de 0 a 1.
+También se usa en GradientCard y en Btn cuando la propiedad gradient es true.
+
+
+10. ICONO DEL APK
+-----------------
+
+El icono principal y la imagen del splash están configurados en app.json:
+
+  "icon": "./assets/icon2.jpeg"
+
+  "splash": {
+    "image": "./assets/icon2.jpeg"
+  }
+
+Para Android adaptativo se utiliza también icon2.jpeg como foregroundImage.
+El icono se incluye en una nueva compilación, no se actualiza en un APK que ya
+fue generado.
+
+Para crear un APK de prueba:
+
+  npx eas build -p android --profile preview
+
+Para una compilación de producción:
+
+  npx eas build -p android --profile production
+
+
+11. ESLINT
+----------
+
+ESLint analiza el código JavaScript para detectar errores y problemas de estilo.
+La configuración se encuentra en eslint.config.js y utiliza eslint-config-expo.
+
+El comando definido en package.json es:
+
+  npm run lint
+
+Antes de considerar terminado un cambio se debe ejecutar este comando. Si no
+aparecen mensajes de error, el código cumple las reglas configuradas.
+
+También se puede revisar el formato de cambios de Git con:
+
+  git diff --check
+
+
+12. INSTALACIÓN Y EJECUCIÓN
+---------------------------
+
+Desde la carpeta BancoDeTiempo:
+
+  npm ci
+  npm start
+
+Para ejecutar en web:
+
+  npm run web
+
+Para Android con un emulador configurado:
+
+  npm run android
+
+Expo Go permite probar la aplicación escaneando el código QR que muestra Expo.
+
+
+13. PRUEBAS FUNCIONALES RECOMENDADAS
+------------------------------------
+
+- Iniciar sesión como usuario.
+- Iniciar sesión como administrador seleccionando el tipo correcto.
+- Crear una cuenta nueva y comprobar que no aparece la opción ADMIN.
+- Abrir Catálogo y entrar en Categorías.
+- Filtrar cursos por categoría.
+- Abrir un curso y publicar un comentario.
+- Confirmar que los nombres de comentaristas tienen colores diferentes.
+- Guardar y quitar un curso de favoritos.
+- Publicar un curso con imagen.
+- Crear una solicitud de servicio y comprobar sus estados.
+- Revisar el perfil, créditos, notificaciones y chat.
+- Abrir el panel administrativo y probar gestión de usuarios y categorías.
+- Generar un APK nuevo y confirmar que utiliza icon2 como icono.
+
+
+14. LIMITACIONES IMPORTANTES
+----------------------------
+
+- Los datos son locales a cada dispositivo o navegador.
+- Las cuentas creadas en un dispositivo no aparecen en otro.
+- Las imágenes remotas de Unsplash necesitan conexión a Internet.
+- Las credenciales demo son públicas y no deben usarse para información real.
+- Para producción sería necesario usar un backend, autenticación segura,
+  almacenamiento remoto y protección adicional de datos.
+
